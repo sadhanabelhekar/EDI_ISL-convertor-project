@@ -1,17 +1,85 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8" />
+  <title>SignBridge Extension</title>
   <style>
-    body { width: 320px; padding: 10px; font-family: sans-serif; }
-    video { width: 100%; border-radius: 6px; background: #000; }
-    button { margin-top: 8px; width: 100%; padding: 6px; }
-    #status { font-size: 12px; color: #666; margin-top: 6px; }
+    body {
+      width: 320px;
+      padding: 14px;
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    h1 {
+      font-size: 15px;
+      margin: 0 0 4px;
+    }
+    p {
+      font-size: 12px;
+      color: #475569;
+      margin: 0 0 12px;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    button {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    button.primary {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #ffffff;
+    }
+    video {
+      width: 100%;
+      border-radius: 8px;
+      background: #0f172a;
+      margin-top: 10px;
+      transform: scaleX(-1);
+    }
+    #status {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
+  <h1>SignBridge ISL Assistant</h1>
+  <p>Connects Google Meet &amp; Zoom to your local SignBridge backend.</p>
+
+  <label for="apiInput">Backend API URL</label>
+  <input id="apiInput" type="url" value="http://127.0.0.1:5000/api" />
+  <button id="saveApiBtn" type="button">Save &amp; Check Backend</button>
+  <button id="showPanelBtn" type="button" class="primary">Show Panel in Active Tab</button>
+  <button id="startBtn" type="button">Test Webcam Preview</button>
+
   <video id="preview" autoplay muted playsinline></video>
-  <button id="startBtn">Start Webcam</button>
   <div id="status">Idle</div>
+
   <script src="popup.js"></script>
 </body>
 </html>

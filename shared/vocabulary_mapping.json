@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "description": "Maps original CV word-level labels to the canonical gloss tokens used inside sentence data. Resolves Stage-6-vs-sentence-gloss vocabulary mismatch.",
+  "splits": {
+    "I_ME_MINE_MY": ["I", "ME", "MY"],
+    "LIKE_LOVE": ["LIKE", "LOVE"],
+    "COLLEGE_SCHOOL": ["COLLEGE", "SCHOOL"],
+    "OLD_AGE": ["OLD", "(AGE)"],
+    "TAKE CARE": ["TAKE", "CARE"],
+    "TAKE TIME": ["TAKE", "TIME"],
+    "TURN ON": ["TURN", "ON"],
+    "SO MUCH": ["SO", "MUCH"],
+    "MEAN IT": ["MEAN", "IT"],
+    "ON THE WAY": ["ON", "WAY"],
+    "A LOT": ["A", "LOT"],
+    "DON'T CARE": ["DO", "NOT", "CARE"]
+  },
+  "renames": {
+    "HELLO_HI": "HI",
+    "SOME ONE": "SOMEONE",
+    "SOME HOW": "SOMEHOW"
+  },
+  "typo_aliases": {
+    "CONGRATULATIONS": "CONGRATULATIIONS"
+  },
+  "tense_variants_pending_confirmation": {
+    "CRYING": "CRY",
+    "HIDING": "HIDE",
+    "COME": "CAME",
+    "ENJOY": "ENJOYED"
+  },
+  "function_words_no_cv_mapping_needed": [
+    "I", "ME", "MY", "HE", "SHE", "IT", "WE", "THIS",
+    "YOUR", "TO", "THE", "A", "OF", "IN", "WITH", "BY",
+    "AM", "IS", "SO"
+  ]
+}
