@@ -1,0 +1,75 @@
+{
+  "num_takes": 113,
+  "num_words": 33,
+  "signers": [
+    "signer_1"
+  ],
+  "chance_level": 0.0303,
+  "words_dropped_for_too_few_takes": [
+    "AGREE",
+    "DEADLINE",
+    "DISAGREE",
+    "SLIDE",
+    "TODAY",
+    "UNMUTE",
+    "UPDATE",
+    "WELCOME"
+  ],
+  "protocol": "leave-one-take-out (SAME signer: NOT signer-independent)",
+  "warning": "Only one signer in the data. This number overstates real-world accuracy. Record at least 3 more people, then re-run for a signer-independent result.",
+  "accuracy": 0.8673,
+  "macro_f1": 0.8572,
+  "evaluated_takes": 113,
+  "top_confusions": [
+    {
+      "true": "HELLO",
+      "predicted": "HEAR",
+      "count": 1
+    },
+    {
+      "true": "HELLO",
+      "predicted": "GOOD",
+      "count": 1
+    },
+    {
+      "true": "MUTE",
+      "predicted": "REPEAT",
+      "count": 1
+    },
+    {
+      "true": "MUTE",
+      "predicted": "WHO",
+      "count": 1
+    },
+    {
+      "true": "REPEAT",
+      "predicted": "MUTE",
+      "count": 1
+    },
+    {
+      "true": "SHARE",
+      "predicted": "WORK",
+      "count": 1
+    },
+    {
+      "true": "SHARE",
+      "predicted": "TEAM",
+      "count": 1
+    },
+    {
+      "true": "SLOWER",
+      "predicted": "QUESTION",
+      "count": 1
+    },
+    {
+      "true": "SLOWER",
+      "predicted": "JOIN",
+      "count": 1
+    },
+    {
+      "true": "STOP",
+      "predicted": "HEAR",
+      "count": 1
+    }
+  ]
+}

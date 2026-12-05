@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install light dependencies (no TensorFlow needed for these tests)
+        run: pip install flask flask-cors numpy pandas scikit-learn joblib pytest ruff
+      - name: Lint
+        run: ruff check pipeline shared nlp-module cv-module/evaluate_signer_independent.py tests --select E9,F63,F7,F82
+      - name: NLP and security tests
+        run: python -m pytest tests/test_nlp.py tests/test_security.py -v
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check extension scripts
+        run: |
+          for f in extension/*.js; do node --check "$f"; done
+      - name: Validate manifest
+        run: node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3) throw new Error('need MV3'); console.log('manifest ok', m.version)"
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

@@ -98,3 +98,26 @@ def test_longer_wh_question_fallback():
     assert noisy.text != "What someone someone not?"
     assert noisy.text.endswith("?")
     assert "someone someone" not in noisy.text.lower()
+
+
+def test_noisy_recognition_never_crashes_and_stays_readable():
+    """Real CV output is noisy; the translator must always return a string and not echo duplicates."""
+    translator = ISLTranslator()
+    noisy_inputs = [
+        ["WHAT"],
+        ["NOT"],
+        ["WATER", "WATER", "WATER"],
+        ["I", "", "  ", "WANT"],
+        ["i", "water", "want"],
+        ["MUTE", "UNMUTE", "MUTE", "UNMUTE"],
+        ["ZZZ", "QQQ"],
+    ]
+    for glosses in noisy_inputs:
+        result = translator.translate(glosses)
+        assert isinstance(result.text, str)
+        low = result.text.lower()
+        assert "water water" not in low
+
+
+def test_lowercase_input_is_normalised():
+    assert ISLTranslator().translate(["i", "water", "want"]).text == "I want water."

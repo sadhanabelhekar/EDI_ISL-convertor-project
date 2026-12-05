@@ -1,10 +1,23 @@
-﻿data/dataset_index.json
+# Large / regenerable data
+data/dataset_index.json
 data/ISL_CSLRT_Corpus/
-__pycache__/
-*.pyc
-node_modules/
-.env
-venv/
 cv-module/models/landmarks_data/
 cv-module/models/hand_landmarker.task
 cv-module/models/sequence_data/
+cv-module/.keras_cache/*
+!cv-module/.keras_cache/keras.json
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+venv/
+.venv/
+
+# Node
+node_modules/
+
+# Secrets and personal data
+.env
+pipeline/translation_history.json

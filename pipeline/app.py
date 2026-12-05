@@ -25,7 +25,16 @@ from pipeline.translator_pipeline import SignBridgePipeline
 def create_app(pipeline: SignBridgePipeline | None = None) -> Flask:
     """Create and configure the SignBridge Flask application."""
     app = Flask(__name__)
-    CORS(app, resources={r"/api/*": {"origins": "*"}})
+    # The API receives webcam frames, so it must not be callable from arbitrary websites.
+    # Allowed: the local dashboard, the Chrome extension, plus anything in SIGNBRIDGE_CORS_ORIGINS
+    # (comma-separated, e.g. "https://demo.example.com").
+    extra = [o.strip() for o in os.environ.get("SIGNBRIDGE_CORS_ORIGINS", "").split(",") if o.strip()]
+    allowed_origins = [
+        r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+        r"^chrome-extension://[a-p]{32}$",
+        *extra,
+    ]
+    CORS(app, resources={r"/api/*": {"origins": allowed_origins}})
 
     app.config["SIGNBRIDGE_PIPELINE"] = (
         pipeline if pipeline is not None else SignBridgePipeline()

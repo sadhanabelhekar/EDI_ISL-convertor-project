@@ -257,6 +257,27 @@
         outline: 2px solid #14B8A6;
         outline-offset: 2px;
       }
+      .sb-hear-live {
+        min-height: 38px;
+        max-height: 96px;
+        overflow-y: auto;
+        font-size: 13px;
+        line-height: 1.4;
+        color: #F8FAFC;
+        background: #142033;
+        border: 1px solid #2E415E;
+        border-radius: 8px;
+        padding: 8px 10px;
+        white-space: pre-wrap;
+      }
+      .sb-hear-live .interim {
+        color: #94A3B8;
+      }
+      .sb-btn.listening {
+        background: #0F766E;
+        border-color: #14B8A6;
+        color: #F8FAFC;
+      }
       .sb-note {
         font-size: 10px;
         color: #94A3B8;
@@ -323,8 +344,28 @@
           <button id="clearBtn" type="button" class="sb-btn danger">Clear</button>
         </div>
 
+        <div class="sb-box">
+          <div class="sb-label">Conversation mode: hear the other person</div>
+          <div class="sb-row" style="margin-bottom: 6px;">
+            <button id="hearBtn" type="button" class="sb-btn" style="flex: 1;">Start Captions</button>
+            <select id="hearLang" class="sb-select" aria-label="Caption language">
+              <option value="en-IN">English (India)</option>
+              <option value="hi-IN">Hindi</option>
+              <option value="mr-IN">Marathi</option>
+              <option value="en-US">English (US)</option>
+            </select>
+          </div>
+          <div id="hearLive" class="sb-hear-live" aria-live="polite">Captions are off.</div>
+          <div class="sb-note" style="margin-top: 4px;">
+            Captions use your microphone, so they hear anyone speaking near this computer
+            or through its speakers. In a Meet or Zoom call, also turn on the meeting's own captions.
+          </div>
+        </div>
+
         <div class="sb-note">
-          Uses your local webcam via SignBridge Flask API. Stops automatically when hidden or switching tabs.
+          Sign recognition uses your local webcam via the SignBridge Flask API.
+          Stops automatically when hidden or switching tabs. Recognition is a research prototype:
+          always confirm important messages.
         </div>
       </div>
     </div>
@@ -350,6 +391,9 @@
   const stopSpeechBtn = shadow.getElementById("stopSpeechBtn");
   const copyBtn = shadow.getElementById("copyBtn");
   const clearBtn = shadow.getElementById("clearBtn");
+  const hearBtn = shadow.getElementById("hearBtn");
+  const hearLang = shadow.getElementById("hearLang");
+  const hearLive = shadow.getElementById("hearLive");
 
   let enabled = false;
   let stream = null;
@@ -697,16 +741,122 @@
         save_history: true,
         source: "extension",
       });
+    } catch {
+      // History is best effort; speaking must not depend on it.
+    }
+
+    // Browser speech first: works on every OS and needs no server-side audio device.
+    if ("speechSynthesis" in window) {
+      clearSpeech();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(currentSentence));
+      setStatus("Speaking via browser speech...", false);
+      return;
+    }
+    try {
       await apiCall("/speak", "POST", { text: currentSentence });
       setStatus("Speaking sentence...", false);
     } catch {
-      if ("speechSynthesis" in window) {
-        clearSpeech();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(currentSentence));
-        setStatus("Speaking via browser speech...", false);
-      } else {
-        setStatus("Speech output failed.", true);
+      setStatus("Speech output failed.", true);
+    }
+  });
+
+  // ---- Conversation mode: speech -> live captions (Web Speech API) ----
+  const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognizer = null;
+  let hearing = false;
+  let finalCaptions = [];
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function renderCaptions(interim = "") {
+    const finals = escapeHtml(finalCaptions.slice(-6).join("\n"));
+    const live = interim ? `<span class="interim">${escapeHtml(interim)}</span>` : "";
+    hearLive.innerHTML = (finals + (finals && live ? "\n" : "") + live) || "Listening...";
+    hearLive.scrollTop = hearLive.scrollHeight;
+  }
+
+  function stopHearing(message = "Captions are off.") {
+    hearing = false;
+    if (recognizer) {
+      try {
+        recognizer.onend = null;
+        recognizer.stop();
+      } catch {
+        // already stopped
       }
+      recognizer = null;
+    }
+    hearBtn.textContent = "Start Captions";
+    hearBtn.classList.remove("listening");
+    hearLive.textContent = message;
+  }
+
+  function startHearing() {
+    if (!SpeechRecognitionCtor) {
+      hearLive.textContent = "This browser does not support speech recognition. Use Chrome or Edge.";
+      return;
+    }
+    finalCaptions = [];
+    recognizer = new SpeechRecognitionCtor();
+    recognizer.continuous = true;
+    recognizer.interimResults = true;
+    recognizer.lang = hearLang.value;
+
+    recognizer.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const text = event.results[i][0].transcript.trim();
+        if (event.results[i].isFinal) {
+          if (text) finalCaptions.push(text);
+        } else {
+          interim += `${text} `;
+        }
+      }
+      renderCaptions(interim.trim());
+    };
+    recognizer.onerror = (event) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        stopHearing("Microphone permission was denied. Allow it in the browser's site settings.");
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
+        hearLive.textContent = `Caption error: ${event.error}`;
+      }
+    };
+    // Chrome ends continuous recognition after silence; restart while the user wants captions.
+    recognizer.onend = () => {
+      if (hearing && recognizer) {
+        try {
+          recognizer.start();
+        } catch {
+          // start() throws if already running
+        }
+      }
+    };
+
+    try {
+      recognizer.start();
+      hearing = true;
+      hearBtn.textContent = "Stop Captions";
+      hearBtn.classList.add("listening");
+      renderCaptions();
+    } catch (err) {
+      stopHearing(`Could not start captions: ${err?.message || err}`);
+    }
+  }
+
+  hearBtn.addEventListener("click", () => {
+    if (hearing) {
+      stopHearing();
+    } else {
+      startHearing();
+    }
+  });
+
+  hearLang.addEventListener("change", () => {
+    if (hearing) {
+      stopHearing();
+      startHearing();
     }
   });
 
@@ -770,6 +920,8 @@
     }
   });
 
+  hideBtn.addEventListener("click", () => stopHearing());
+
   const cleanupOnUnload = () => {
     if (pollTimer) {
       clearInterval(pollTimer);
@@ -780,6 +932,7 @@
       stream = null;
     }
     clearSpeech();
+    stopHearing();
     window.removeEventListener("mousemove", onMouseMove);
     window.removeEventListener("mouseup", onMouseUp);
   };

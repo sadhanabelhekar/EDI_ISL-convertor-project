@@ -1,28 +1,13 @@
-# SignBridge – Run & Demo Guide
+# SignBridge: Run and Demo Guide
 
-## 1. Start the Flask Backend API
-From `C:\EDI\EDI_ISL-convertor-project`:
-```powershell
-.\cv-module\venv\Scripts\python.exe -m pipeline.app
-```
-The API listens on `http://127.0.0.1:5000`.
+See the README quick start for setup. Short version (macOS/Linux use `python3` and `source venv/bin/activate`):
 
-## 2. Start the React Web Dashboard
-From `C:\EDI\EDI_ISL-convertor-project\frontend`:
-```powershell
-npm run dev
-```
-Open `http://localhost:5173` in Chrome or Edge.
+1. **API:** from the project root, `python -m pipeline.app` (http://127.0.0.1:5000). Check `GET /api/health`:
+   `word_v2.loaded` must be true. If not, run `git lfs pull`.
+2. **Dashboard:** `cd frontend && npm install && npm run dev`, open http://localhost:5173 in Chrome or Edge.
+3. **Extension:** `chrome://extensions` -> Developer mode -> Load unpacked -> select `extension/`.
+   Open meet.google.com or *.zoom.us to see the floating SignBridge panel.
+4. **Tests:** `python -m pytest tests -v`.
+5. **Evaluation:** `python cv-module/evaluate_signer_independent.py`.
 
-## 3. Load the Chrome Extension (Google Meet / Zoom)
-1. Open `chrome://extensions` in Chrome.
-2. Enable **Developer mode** (top right).
-3. Click **Load unpacked** and select `C:\EDI\EDI_ISL-convertor-project\extension`.
-4. Ensure the Flask backend is running (`http://127.0.0.1:5000`).
-5. Join or open `https://meet.google.com/` or `https://zoom.us/` to see the draggable SignBridge floating panel.
-
-## 4. Run Automated Tests
-From `C:\EDI\EDI_ISL-convertor-project`:
-```powershell
-.\cv-module\venv\Scripts\python.exe -m pytest tests -v
-```
+Captions need Chrome or Edge and microphone permission for the page.
