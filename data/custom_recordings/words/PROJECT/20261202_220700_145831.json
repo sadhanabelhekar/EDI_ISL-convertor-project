@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "PROJECT",
+  "take_id": "20261202_220700_145831",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T22:07:00+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.7
+}

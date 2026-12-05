@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "MUTE",
+  "take_id": "20261202_215746_dc0183",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T21:57:46+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.0
+}

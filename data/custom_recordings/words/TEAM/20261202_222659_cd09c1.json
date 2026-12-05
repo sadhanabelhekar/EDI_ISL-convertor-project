@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "TEAM",
+  "take_id": "20261202_222659_cd09c1",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T22:26:59+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 2.0
+}

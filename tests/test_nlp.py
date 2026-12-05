@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import sys
 from pathlib import Path
 
@@ -48,6 +47,17 @@ def test_corpus_and_copula_and_negation():
     assert translator.translate(["DO", "NOT", "WORRY"]).text == "Do not worry."
 
 
+def test_meeting_pack_and_multiclause():
+    translator = ISLTranslator()
+
+    assert translator.translate(["MEETING", "START"]).text == "Let us start the meeting."
+    assert translator.translate(["PLEASE", "SHARE", "SCREEN"]).text == "Please share your screen."
+    assert translator.translate(["YOU", "MUTE"]).text == "You are on mute."
+    assert translator.translate(["I", "QUESTION", "HAVE"]).text == "I have a question."
+    assert translator.translate(["I", "MEETING", "JOIN", "TODAY"]).text == "I join the meeting today."
+    assert translator.translate(["I", "AGREE", "AND", "PLEASE", "REPEAT"]).text == "I agree, and please repeat that."
+
+
 def test_empty_and_unknown_words():
     translator = ISLTranslator()
 
@@ -57,3 +67,34 @@ def test_empty_and_unknown_words():
     unknown_res = translator.translate(["I", "QUANTUM", "WANT"])
     assert unknown_res.text == "I want quantum."
     assert "QUANTUM" in unknown_res.unknown_tokens
+
+
+def test_trailing_please_and_possessive_i():
+    translator = ISLTranslator()
+
+    assert translator.translate(["SHARE", "SCREEN", "PLEASE"]).text == "Please share the screen."
+    assert translator.translate(["REPEAT", "PLEASE"]).text == "Please repeat that."
+    assert translator.translate(["SHARE", "I", "SCREEN"]).text == "Please share my screen."
+    assert translator.translate(["PLEASE", "SHARE", "SCREEN"]).text == "Please share your screen."
+
+
+def test_no_and_meeting_negation():
+    translator = ISLTranslator()
+
+    assert translator.translate(["NO", "AUDIO"]).text == "There is no audio."
+    assert translator.translate(["AUDIO", "NO"]).text == "There is no audio."
+    assert translator.translate(["MEETING", "NOT", "START"]).text == "The meeting has not started."
+    assert translator.translate(["AUDIO", "NOT", "CLEAR"]).text == "The audio is not clear."
+
+
+def test_longer_wh_question_fallback():
+    translator = ISLTranslator()
+
+    assert translator.translate(["WE", "MEETING", "START", "WHEN"]).text == "When do we start the meeting?"
+    assert translator.translate(["YOU", "PROJECT", "UPDATE", "WHAT"]).text == "What is your project update?"
+    assert translator.translate(["PROJECT", "DEADLINE", "WHEN"]).text == "When is the project deadline?"
+
+    noisy = translator.translate(["SOMEONE", "WHAT", "SOMEONE", "NOT"])
+    assert noisy.text != "What someone someone not?"
+    assert noisy.text.endswith("?")
+    assert "someone someone" not in noisy.text.lower()

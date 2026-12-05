@@ -4,81 +4,212 @@
   <meta charset="UTF-8" />
   <title>SignBridge Extension</title>
   <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+    }
     body {
-      width: 320px;
-      padding: 14px;
+      width: 340px;
+      padding: 16px;
       margin: 0;
-      font-family: Inter, system-ui, sans-serif;
-      color: #0f172a;
-      background: #f8fafc;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      color: #F8FAFC;
+      background: #101827;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #6366F1;
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 700;
     }
     h1 {
-      font-size: 15px;
-      margin: 0 0 4px;
+      font-size: 14px;
+      margin: 0;
+      color: #F8FAFC;
     }
-    p {
-      font-size: 12px;
-      color: #475569;
-      margin: 0 0 12px;
+    .subtitle {
+      font-size: 11px;
+      color: #94A3B8;
+      margin: 2px 0 0;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      border: 1px solid #2E415E;
+      background: #1D2A3D;
+      color: #CBD5E1;
+    }
+    .pill.is-live {
+      border-color: rgba(20, 184, 166, 0.45);
+      background: rgba(20, 184, 166, 0.16);
+      color: #5EEAD4;
+    }
+    .card {
+      background: #1D2A3D;
+      border: 1px solid #2E415E;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
     }
     label {
       display: block;
       font-size: 11px;
       font-weight: 600;
-      margin-bottom: 4px;
-      color: #334155;
+      margin-bottom: 5px;
+      color: #CBD5E1;
     }
     input {
       width: 100%;
-      box-sizing: border-box;
-      padding: 7px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      padding: 8px 10px;
+      border: 1px solid #2E415E;
+      border-radius: 8px;
+      background: #101827;
+      color: #F8FAFC;
       font-size: 12px;
+      margin-bottom: 8px;
+    }
+    input:focus-visible,
+    button:focus-visible {
+      outline: 2px solid #14B8A6;
+      outline-offset: 2px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       margin-bottom: 8px;
     }
     button {
       width: 100%;
-      padding: 8px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #2E415E;
+      background: #142033;
+      color: #F8FAFC;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 6px;
+    }
+    button:hover:not(:disabled) {
+      background: #22324B;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     button.primary {
-      background: #0f766e;
-      border-color: #0f766e;
-      color: #ffffff;
+      background: #6366F1;
+      border-color: #6366F1;
+      color: #F8FAFC;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #4F46E5;
+    }
+    button.danger {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #FECDD3;
+    }
+    button.danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.25);
+    }
+    .btn-mt {
+      margin-top: 6px;
     }
     video {
       width: 100%;
       border-radius: 8px;
-      background: #0f172a;
-      margin-top: 10px;
+      background: #101827;
+      border: 1px solid #2E415E;
+      margin-top: 8px;
       transform: scaleX(-1);
+      display: none;
+    }
+    video.is-active {
+      display: block;
+    }
+    .meta {
+      font-size: 11px;
+      color: #94A3B8;
+      margin-bottom: 8px;
     }
     #status {
       font-size: 11px;
-      color: #475569;
-      margin-top: 8px;
+      line-height: 1.4;
+      color: #CBD5E1;
+      background: #142033;
+      border: 1px solid #2B3B54;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+    #status.is-error {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(136, 19, 55, 0.35);
+      color: #FECDD3;
+    }
+    #status.is-success {
+      border-color: rgba(20, 184, 166, 0.45);
+      background: rgba(17, 94, 89, 0.28);
+      color: #CCFBF1;
     }
   </style>
 </head>
 <body>
-  <h1>SignBridge ISL Assistant</h1>
-  <p>Connects Google Meet &amp; Zoom to your local SignBridge backend.</p>
+  <div class="header">
+    <div class="brand">
+      <span class="logo">SB</span>
+      <div>
+        <h1>SignBridge</h1>
+        <p class="subtitle">Meet &amp; Zoom ISL Assistant</p>
+      </div>
+    </div>
+    <span id="liveBadge" class="pill">Standby</span>
+  </div>
 
-  <label for="apiInput">Backend API URL</label>
-  <input id="apiInput" type="url" value="http://127.0.0.1:5000/api" />
-  <button id="saveApiBtn" type="button">Save &amp; Check Backend</button>
-  <button id="showPanelBtn" type="button" class="primary">Show Panel in Active Tab</button>
-  <button id="startBtn" type="button">Test Webcam Preview</button>
+  <div class="card">
+    <div id="tabInfo" class="meta">Checking active meeting tab...</div>
+    <div class="row">
+      <button id="startTransBtn" type="button" class="primary">Start Translation</button>
+      <button id="stopTransBtn" type="button" class="danger" disabled>Stop</button>
+    </div>
+    <button id="showPanelBtn" type="button">Show Panel in Meeting Tab</button>
+  </div>
 
-  <video id="preview" autoplay muted playsinline></video>
-  <div id="status">Idle</div>
+  <div class="card">
+    <label for="apiInput">Backend API URL</label>
+    <input id="apiInput" type="url" value="http://127.0.0.1:5000/api" />
+    <button id="saveApiBtn" type="button">Save &amp; Check Backend</button>
+    <button id="previewBtn" type="button" class="btn-mt">Test Local Webcam Preview</button>
+    <video id="preview" autoplay muted playsinline></video>
+  </div>
+
+  <div id="status" role="status" aria-live="polite">Initializing...</div>
 
   <script src="popup.js"></script>
 </body>

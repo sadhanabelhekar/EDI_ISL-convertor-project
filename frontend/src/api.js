@@ -10,7 +10,7 @@ async function request(path, options = {}) {
       },
       ...options,
     });
-  } catch (err) {
+  } catch {
     throw new Error(
       "Cannot reach the SignBridge Flask backend at " +
         API_BASE +
@@ -43,6 +43,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ session_id: sessionId }),
     }),
+  updatePredictGlosses: (glossSequence, sessionId = "web") =>
+    request("/predict/glosses", {
+      method: "POST",
+      body: JSON.stringify({ session_id: sessionId, gloss_sequence: glossSequence }),
+    }),
   translateGlosses: (glossSequence, { saveHistory = true, source = "web" } = {}) =>
     request("/translate", {
       method: "POST",
@@ -66,5 +71,38 @@ export const api = {
   clearHistory: () =>
     request("/history", {
       method: "DELETE",
+    }),
+  getDatasetSummary: () => request("/dataset/summary"),
+  recordWord: ({ label, images, signer = "default" }) =>
+    request("/dataset/record-word", {
+      method: "POST",
+      body: JSON.stringify({ label, images, signer }),
+    }),
+  recordSentence: ({ sentence, images, signer = "default" }) =>
+    request("/dataset/record-sentence", {
+      method: "POST",
+      body: JSON.stringify({ sentence, images, signer }),
+    }),
+  deleteDatasetSample: ({ kind, target, takeId }) =>
+    request("/dataset/sample", {
+      method: "DELETE",
+      body: JSON.stringify({ kind, target, take_id: takeId }),
+    }),
+  checkDatasetHand: (image) =>
+    request("/dataset/check-hand", {
+      method: "POST",
+      body: JSON.stringify({ image }),
+    }),
+  getDatasetSamples: ({ kind, target } = {}) => {
+    const params = new URLSearchParams();
+    if (kind) params.set("kind", kind);
+    if (target) params.set("target", target);
+    const qs = params.toString();
+    return request(`/dataset/samples${qs ? `?${qs}` : ""}`);
+  },
+  retrainModels: (target = "both") =>
+    request("/models/retrain", {
+      method: "POST",
+      body: JSON.stringify({ target }),
     }),
 };

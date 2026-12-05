@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "MEETING",
+  "take_id": "20261202_192518_94b130",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T19:25:18+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 2.0
+}

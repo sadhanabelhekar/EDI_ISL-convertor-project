@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "DONE",
+  "take_id": "20261202_214710_062230",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T21:47:10+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 6,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.83
+}

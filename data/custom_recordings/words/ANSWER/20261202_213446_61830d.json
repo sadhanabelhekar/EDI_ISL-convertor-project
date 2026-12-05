@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "ANSWER",
+  "take_id": "20261202_213446_61830d",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T21:34:46+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 9,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.89
+}

@@ -1,0 +1,1 @@
+cv-module/models/v2/word_v2_model.joblib filter=lfs diff=lfs merge=lfs -text

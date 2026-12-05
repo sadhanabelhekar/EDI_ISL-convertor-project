@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "SCREEN",
+  "take_id": "20261202_221616_7d1123",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T22:16:16+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 2.0
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "AUDIO",
+  "take_id": "20261202_213940_34544d",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T21:39:40+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.9
+}

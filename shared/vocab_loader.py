@@ -12,12 +12,20 @@ from shared.config import (
     SIGN_GLOSSES_CSV_PATH,
     VOCABULARY_MAPPING_PATH,
     VOCABULARY_PATH,
+    VOCABULARY_V2_PATH,
 )
 
 
 @lru_cache(maxsize=1)
 def load_vocabulary(path: Path = VOCABULARY_PATH) -> dict[str, Any]:
     """Load vocabulary.json containing word-level and sentence-level metadata."""
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@lru_cache(maxsize=1)
+def load_vocabulary_v2(path: Path = VOCABULARY_V2_PATH) -> dict[str, Any]:
+    """Load vocabulary_v2.json containing baseline and meeting pack glosses/sentences."""
     with open(path, "r", encoding="utf-8") as fh:
         return json.load(fh)
 

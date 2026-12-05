@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "DEADLINE",
+  "take_id": "20261202_214054_dce5d6",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T21:40:54+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.9
+}

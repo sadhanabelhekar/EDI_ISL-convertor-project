@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "REPORT",
+  "take_id": "20261202_221348_5a1e96",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T22:13:48+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 4,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.75
+}

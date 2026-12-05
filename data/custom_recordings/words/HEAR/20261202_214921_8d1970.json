@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "HEAR",
+  "take_id": "20261202_214921_8d1970",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T21:49:21+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.0
+}

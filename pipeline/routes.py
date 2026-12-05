@@ -32,6 +32,8 @@ def predict():
     mode = "word"
     session_id = "default"
     reset_sequence = False
+    model_version = None
+    confidence_threshold = None
     image_b64: str | None = None
 
     if request.content_type and "multipart/form-data" in request.content_type:
@@ -41,12 +43,18 @@ def predict():
         mode = request.form.get("mode", "word")
         session_id = request.form.get("session_id", "default")
         reset_sequence = request.form.get("reset_sequence", "false").lower() == "true"
+        model_version = request.form.get("model_version") or None
+        raw_thresh = request.form.get("confidence_threshold")
+        confidence_threshold = float(raw_thresh) if raw_thresh else None
     else:
         payload: dict[str, Any] = request.get_json(silent=True) or {}
         image_b64 = payload.get("image")
         mode = str(payload.get("mode", "word"))
         session_id = str(payload.get("session_id", "default"))
         reset_sequence = bool(payload.get("reset_sequence", False))
+        model_version = payload.get("model_version") or None
+        raw_thresh = payload.get("confidence_threshold")
+        confidence_threshold = float(raw_thresh) if raw_thresh is not None else None
 
     if not image_b64:
         return _error("Missing 'image' frame in request body.", "MISSING_IMAGE", 400)
@@ -57,6 +65,8 @@ def predict():
             mode=mode,
             session_id=session_id,
             reset_sequence=reset_sequence,
+            model_version=model_version,
+            confidence_threshold=confidence_threshold,
         )
         return jsonify(result), 200
     except ValueError as exc:
@@ -73,6 +83,17 @@ def reset_predict():
     payload: dict[str, Any] = request.get_json(silent=True) or {}
     session_id = str(payload.get("session_id", "default"))
     return jsonify(pipeline.reset_prediction_session(session_id)), 200
+
+
+@api_bp.post("/predict/glosses")
+def update_predict_glosses():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    session_id = str(payload.get("session_id", "default"))
+    glosses = payload.get("gloss_sequence")
+    if not isinstance(glosses, list):
+        return _error("'gloss_sequence' must be a list.", "INVALID_GLOSSES", 400)
+    return jsonify(pipeline.update_prediction_glosses(glosses, session_id=session_id)), 200
 
 
 @api_bp.post("/translate")
@@ -143,3 +164,114 @@ def delete_history():
     pipeline = _get_pipeline()
     pipeline.clear_history()
     return jsonify({"success": True, "cleared": True}), 200
+
+
+# --- Dataset Collection & Retraining Endpoints ---
+
+@api_bp.get("/dataset/summary")
+def dataset_summary():
+    pipeline = _get_pipeline()
+    try:
+        return jsonify(pipeline.get_dataset_summary()), 200
+    except Exception as exc:
+        return _error(f"Failed to read dataset summary: {exc}", "DATASET_ERROR", 500)
+
+
+@api_bp.post("/dataset/record-word")
+def record_word():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    label = str(payload.get("label", "")).strip()
+    images = payload.get("images") or ([] if not payload.get("image") else [payload.get("image")])
+    signer = str(payload.get("signer", "default"))
+
+    try:
+        return jsonify(pipeline.record_word(label=label, images_b64=images, signer=signer)), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_RECORDING", 400)
+    except RuntimeError as exc:
+        return _error(str(exc), "EXTRACTOR_UNAVAILABLE", 503)
+    except Exception as exc:
+        return _error(f"Failed to save word recording: {exc}", "RECORD_ERROR", 500)
+
+
+@api_bp.post("/dataset/record-sentence")
+def record_sentence():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    sentence = str(payload.get("sentence", "")).strip()
+    images = payload.get("images") or []
+    signer = str(payload.get("signer", "default"))
+
+    try:
+        return jsonify(
+            pipeline.record_sentence(sentence=sentence, images_b64=images, signer=signer)
+        ), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_RECORDING", 400)
+    except RuntimeError as exc:
+        return _error(str(exc), "EXTRACTOR_UNAVAILABLE", 503)
+    except Exception as exc:
+        return _error(f"Failed to save sentence recording: {exc}", "RECORD_ERROR", 500)
+
+
+@api_bp.delete("/dataset/sample")
+def delete_sample():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    kind = str(payload.get("kind", ""))
+    target = str(payload.get("target", ""))
+    take_id = str(payload.get("take_id", ""))
+    try:
+        return jsonify(
+            pipeline.delete_dataset_sample(kind=kind, target=target, take_id=take_id)
+        ), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_DELETE", 400)
+    except Exception as exc:
+        return _error(f"Failed to delete sample: {exc}", "DELETE_ERROR", 500)
+
+
+@api_bp.post("/dataset/check-hand")
+def dataset_check_hand():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    image_b64 = payload.get("image")
+    if not image_b64:
+        return _error("Missing 'image' frame in request body.", "MISSING_IMAGE", 400)
+    try:
+        return jsonify(pipeline.check_dataset_hand(image_b64=image_b64)), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_INPUT", 400)
+    except RuntimeError as exc:
+        return _error(str(exc), "EXTRACTOR_UNAVAILABLE", 503)
+    except Exception as exc:
+        return _error(f"Hand check failed: {exc}", "HAND_CHECK_ERROR", 500)
+
+
+@api_bp.get("/dataset/samples")
+def list_dataset_samples():
+    pipeline = _get_pipeline()
+    kind = request.args.get("kind") or None
+    target = request.args.get("target") or None
+    try:
+        return jsonify(pipeline.list_dataset_samples(kind=kind, target=target)), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_QUERY", 400)
+    except Exception as exc:
+        return _error(f"Failed to list custom samples: {exc}", "DATASET_LIST_ERROR", 500)
+
+
+@api_bp.post("/models/retrain")
+def retrain_models():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    target = str(payload.get("target", "both"))
+    if target not in ("word", "sentence", "both"):
+        return _error("'target' must be 'word', 'sentence', or 'both'.", "INVALID_TARGET", 400)
+    try:
+        return jsonify(pipeline.retrain_v2(target=target)), 200
+    except RuntimeError as exc:
+        return _error(str(exc), "RETRAIN_BUSY", 409)
+    except Exception as exc:
+        return _error(f"Retraining failed: {exc}", "RETRAIN_ERROR", 500)

@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "GOOD",
+  "take_id": "20261204_114857_de5f44",
+  "signer": "signer_1",
+  "timestamp": "2026-12-04T11:48:57+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 1.0
+}

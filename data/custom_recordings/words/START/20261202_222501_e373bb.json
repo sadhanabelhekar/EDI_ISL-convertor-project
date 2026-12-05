@@ -1,0 +1,11 @@
+{
+  "kind": "word",
+  "label": "START",
+  "take_id": "20261202_222501_e373bb",
+  "signer": "signer_1",
+  "timestamp": "2026-12-02T22:25:01+05:30",
+  "frames_submitted": 10,
+  "frames_saved": 10,
+  "feature_dim": 126,
+  "avg_hands_detected": 2.0
+}

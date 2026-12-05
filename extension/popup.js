@@ -1,21 +1,74 @@
 const video = document.getElementById("preview");
 const statusEl = document.getElementById("status");
-const startBtn = document.getElementById("startBtn");
-const saveApiBtn = document.getElementById("saveApiBtn");
+const tabInfoEl = document.getElementById("tabInfo");
+const liveBadgeEl = document.getElementById("liveBadge");
+const startTransBtn = document.getElementById("startTransBtn");
+const stopTransBtn = document.getElementById("stopTransBtn");
 const showPanelBtn = document.getElementById("showPanelBtn");
+const saveApiBtn = document.getElementById("saveApiBtn");
+const previewBtn = document.getElementById("previewBtn");
 const apiInput = document.getElementById("apiInput");
 
-let currentStream = null;
+const DEFAULT_API_BASE = "http://127.0.0.1:5000/api";
+const SUPPORTED_URL_PATTERNS = [/^https:\/\/meet\.google\.com\//i, /^https:\/\/[^/]+\.zoom\.us\//i];
 
-async function initPopup() {
-  const { apiBase } = await chrome.storage.local.get({ apiBase: "http://127.0.0.1:5000/api" });
-  apiInput.value = apiBase;
+let currentStream = null;
+let targetMeetingTab = null;
+
+function setStatus(message, tone = "info") {
+  statusEl.textContent = message;
+  statusEl.classList.remove("is-error", "is-success");
+  if (tone === "error") statusEl.classList.add("is-error");
+  if (tone === "success") statusEl.classList.add("is-success");
 }
 
-saveApiBtn.addEventListener("click", async () => {
-  const apiBase = apiInput.value.trim().replace(/\/+$/, "");
-  await chrome.storage.local.set({ apiBase });
-  statusEl.textContent = "Checking backend...";
+function isSupportedMeetingUrl(url) {
+  return Boolean(url && SUPPORTED_URL_PATTERNS.some((re) => re.test(url)));
+}
+
+function updateLiveStateUI(state) {
+  const isEnabled = Boolean(state?.enabled);
+  startTransBtn.disabled = !targetMeetingTab || isEnabled;
+  stopTransBtn.disabled = !targetMeetingTab || !isEnabled;
+  liveBadgeEl.textContent = isEnabled ? `Live (${(state?.activeVersion || "v2").toUpperCase()})` : "Standby";
+  liveBadgeEl.classList.toggle("is-live", isEnabled);
+}
+
+async function resolveMeetingTab() {
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (activeTab?.id && isSupportedMeetingUrl(activeTab.url)) {
+    return activeTab;
+  }
+
+  const meetingTabs = await chrome.tabs.query({
+    url: ["https://meet.google.com/*", "https://*.zoom.us/*"],
+  });
+  return meetingTabs.find((t) => t.active) || meetingTabs[0] || null;
+}
+
+async function ensureAndMessageTab(message) {
+  targetMeetingTab = await resolveMeetingTab();
+  if (!targetMeetingTab?.id) {
+    throw new Error("Open a Google Meet (meet.google.com) or Zoom (*.zoom.us) tab first.");
+  }
+
+  const ensureResp = await chrome.runtime.sendMessage({
+    type: "SIGNBRIDGE_ENSURE_TAB",
+    tabId: targetMeetingTab.id,
+    tabUrl: targetMeetingTab.url,
+  });
+  if (!ensureResp?.ok) {
+    throw new Error(ensureResp?.error || "Could not prepare extension panel on meeting tab.");
+  }
+
+  const response = await chrome.tabs.sendMessage(targetMeetingTab.id, message);
+  if (!response?.ok) {
+    throw new Error(response?.error || "Meeting tab did not acknowledge command.");
+  }
+  return response;
+}
+
+async function checkBackendHealth() {
   try {
     const resp = await chrome.runtime.sendMessage({
       type: "SIGNBRIDGE_API",
@@ -23,51 +76,118 @@ saveApiBtn.addEventListener("click", async () => {
       method: "GET",
     });
     if (resp?.ok) {
-      const classes = resp.data?.models?.word_rf?.num_classes ?? 0;
-      statusEl.textContent = `Backend connected (${classes} word classes ready).`;
+      const wordV2 = resp.data?.models?.word_v2?.loaded;
+      const count = wordV2
+        ? resp.data?.models?.word_v2?.num_classes
+        : resp.data?.models?.word_rf?.num_classes ?? 0;
+      const verLabel = wordV2 ? "v2" : "v1 fallback";
+      setStatus(`Backend connected (${verLabel}, ${count} word classes ready).`, "success");
     } else {
-      statusEl.textContent = `Backend offline: ${resp?.error || "Connection failed"}`;
+      setStatus(`Backend offline: ${resp?.error || "Connection failed"}`, "error");
     }
   } catch (err) {
-    statusEl.textContent = `Error: ${err.message}`;
+    setStatus(`Backend check error: ${err.message}`, "error");
   }
+}
+
+async function initPopup() {
+  const { apiBase } = await chrome.storage.local.get({ apiBase: DEFAULT_API_BASE });
+  apiInput.value = apiBase || DEFAULT_API_BASE;
+
+  targetMeetingTab = await resolveMeetingTab();
+  if (targetMeetingTab?.id) {
+    const host = new URL(targetMeetingTab.url).hostname;
+    tabInfoEl.textContent = `Meeting tab detected: ${host}`;
+    try {
+      const state = await chrome.tabs.sendMessage(targetMeetingTab.id, {
+        type: "SIGNBRIDGE_GET_STATE",
+      });
+      updateLiveStateUI(state);
+    } catch {
+      updateLiveStateUI({ enabled: false });
+    }
+  } else {
+    tabInfoEl.textContent = "No Google Meet or Zoom tab open.";
+    startTransBtn.disabled = true;
+    stopTransBtn.disabled = true;
+    showPanelBtn.disabled = true;
+  }
+
+  await checkBackendHealth();
+}
+
+saveApiBtn.addEventListener("click", async () => {
+  const apiBase = apiInput.value.trim().replace(/\/+$/, "") || DEFAULT_API_BASE;
+  apiInput.value = apiBase;
+  await chrome.storage.local.set({ apiBase });
+  setStatus("Checking backend...");
+  await checkBackendHealth();
 });
 
 showPanelBtn.addEventListener("click", async () => {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) {
-      statusEl.textContent = "No active tab found.";
-      return;
-    }
-    await chrome.tabs.sendMessage(tab.id, { type: "SIGNBRIDGE_SHOW_PANEL" });
-    statusEl.textContent = "SignBridge panel shown on page.";
-  } catch {
-    statusEl.textContent = "Open Google Meet or Zoom to use the floating panel.";
+    const resp = await ensureAndMessageTab({ type: "SIGNBRIDGE_SHOW_PANEL" });
+    updateLiveStateUI(resp);
+    setStatus("Floating panel opened in meeting tab.", "success");
+  } catch (err) {
+    setStatus(err.message, "error");
   }
 });
 
-startBtn.addEventListener("click", async () => {
-  statusEl.textContent = "Requesting camera access...";
+startTransBtn.addEventListener("click", async () => {
   try {
-    if (currentStream) {
-      currentStream.getTracks().forEach((track) => track.stop());
-      currentStream = null;
-      video.srcObject = null;
-      startBtn.textContent = "Test Webcam Preview";
-      statusEl.textContent = "Webcam stopped.";
-      return;
-    }
+    setStatus("Starting live translation in meeting tab...");
+    const resp = await ensureAndMessageTab({ type: "SIGNBRIDGE_START" });
+    updateLiveStateUI(resp);
+    setStatus("Live translation started in meeting tab.", "success");
+  } catch (err) {
+    setStatus(err.message, "error");
+  }
+});
 
+stopTransBtn.addEventListener("click", async () => {
+  try {
+    const resp = await ensureAndMessageTab({ type: "SIGNBRIDGE_STOP" });
+    updateLiveStateUI(resp);
+    setStatus("Live translation stopped.", "info");
+  } catch (err) {
+    setStatus(err.message, "error");
+  }
+});
+
+function stopPopupPreview() {
+  if (currentStream) {
+    currentStream.getTracks().forEach((track) => track.stop());
+    currentStream = null;
+  }
+  video.srcObject = null;
+  video.classList.remove("is-active");
+  previewBtn.textContent = "Test Local Webcam Preview";
+}
+
+previewBtn.addEventListener("click", async () => {
+  if (currentStream) {
+    stopPopupPreview();
+    setStatus("Popup webcam preview stopped.");
+    return;
+  }
+
+  setStatus("Requesting camera preview access...");
+  try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     currentStream = stream;
     video.srcObject = stream;
+    video.classList.add("is-active");
     await video.play();
-    startBtn.textContent = "Stop Webcam Preview";
-    statusEl.textContent = "Webcam active.";
+    previewBtn.textContent = "Stop Webcam Preview";
+    setStatus("Popup webcam preview active (auto-stops when popup closes).", "success");
   } catch (err) {
-    statusEl.textContent = `Camera error: ${err.name} — ${err.message}`;
+    stopPopupPreview();
+    setStatus(`Camera error: ${err.name} — ${err.message}`, "error");
   }
 });
+
+window.addEventListener("pagehide", stopPopupPreview);
+window.addEventListener("beforeunload", stopPopupPreview);
 
 initPopup();
