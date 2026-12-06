@@ -193,32 +193,37 @@ def train_word_v2() -> dict[str, Any]:
         ),
     }
 
-    cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
-    benchmarks: dict[str, dict[str, float]] = {}
-    best_name = ""
-    best_cv_acc = -1.0
+    # Fixed model: held-out test recordings are not used for model selection.
+    best_name = "ExtraTrees"
+    best_clf = ExtraTreesClassifier(
+        n_estimators=300, random_state=42, class_weight="balanced"
+    )
+    best_clf.fit(X_train, y_train)
+    y_test_pred = best_clf.predict(X_test)
+    split_acc = float(accuracy_score(y_test, y_test_pred))
 
-    for name, clf in candidates.items():
-        cv_scores = cross_val_score(clf, X_arr, y_arr, groups=groups_arr, cv=cv, scoring="accuracy")
-        cv_mean = float(np.mean(cv_scores))
-        clf.fit(X_train, y_train)
-        split_acc = float(accuracy_score(y_test, clf.predict(X_test)))
-        benchmarks[name] = {
-            "cv5_accuracy": round(cv_mean, 4),
+    evaluation_classes = sorted(set(y_test.tolist()))
+    train_only_classes = sorted(set(y_train.tolist()) - set(y_test.tolist()))
+    test_samples_per_class = {
+        label: int(np.sum(y_test == label)) for label in evaluation_classes
+    }
+    benchmarks = {
+        best_name: {
+            "cv5_accuracy": None,
             "split_80_20_accuracy": round(split_acc, 4),
         }
-        print(
-            f"[Word v2] {name}: group-aware 5-fold CV={cv_mean * 100:.1f}%, "
-            f"80/20 test split={split_acc * 100:.1f}%"
-        )
-        if cv_mean > best_cv_acc:
-            best_cv_acc = cv_mean
-            best_name = name
+    }
+
+    print(
+        f"[Word v2] {best_name}: independent group-aware test accuracy="
+        f"{split_acc * 100:.1f}%"
+    )
+    print(
+        f"[Word v2] Test coverage: {len(evaluation_classes)}/{len(class_counts)} "
+        f"classes; training-only classes: {train_only_classes}"
+    )
 
     # Evaluate detailed precision/recall/F1 and confusion matrix on the 80/20 test split
-    eval_clf = candidates[best_name]
-    eval_clf.fit(X_train, y_train)
-    y_test_pred = eval_clf.predict(X_test)
     sorted_labels = sorted(class_counts.keys())
     cls_report = classification_report(
         y_test, y_test_pred, labels=sorted_labels, output_dict=True, zero_division=0
@@ -228,7 +233,6 @@ def train_word_v2() -> dict[str, Any]:
     print(classification_report(y_test, y_test_pred, labels=sorted_labels, zero_division=0))
 
     # Fit final deployable model on all genuine samples
-    best_clf = candidates[best_name]
     best_clf.fit(X_arr, y_arr)
     joblib.dump(best_clf, WORD_V2_MODEL_PATH)
 
@@ -249,7 +253,11 @@ def train_word_v2() -> dict[str, Any]:
         "total_samples": int(len(X_arr)),
         "custom_samples_included": custom_frames_used,
         "eval_split_accuracy": benchmarks[best_name]["split_80_20_accuracy"],
-        "cv5_accuracy": benchmarks[best_name]["cv5_accuracy"],
+        "cv5_accuracy": None,
+        "evaluation_classes": evaluation_classes,
+        "train_only_classes": train_only_classes,
+        "test_samples_per_class": test_samples_per_class,
+        "evaluation_note": "Fixed ExtraTrees; held-out recordings not used for model selection.",
         "benchmarks": benchmarks,
         "class_counts": class_counts,
         "classification_report": cls_report,
@@ -261,8 +269,8 @@ def train_word_v2() -> dict[str, Any]:
 
     print(
         f"[Word v2] Selected {best_name} -> saved {WORD_V2_MODEL_PATH.name} "
-        f"({len(classes)} classes, 80/20 split={metadata['eval_split_accuracy'] * 100:.1f}%, "
-        f"5-fold CV={metadata['cv5_accuracy'] * 100:.1f}%)"
+        f"({len(classes)} classes, group-aware test accuracy="
+        f"{metadata['eval_split_accuracy'] * 100:.1f}%)"
     )
     return metadata
 

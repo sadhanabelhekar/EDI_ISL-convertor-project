@@ -13,7 +13,8 @@ class _FakePipeline:
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setenv("SIGNBRIDGE_EXTENSION_ID", "a" * 32)
     app = create_app(pipeline=_FakePipeline())
     app.config["TESTING"] = True
     return app.test_client()
@@ -43,3 +44,36 @@ def test_trusted_origins_allowed(client, origin):
 )
 def test_foreign_origins_not_allowed(client, origin):
     assert _origin_header(client, origin) is None
+
+
+def test_unconfigured_extension_origin_is_not_trusted(monkeypatch):
+    monkeypatch.delenv("SIGNBRIDGE_EXTENSION_ID", raising=False)
+    monkeypatch.delenv("SIGNBRIDGE_CORS_ORIGINS", raising=False)
+    app = create_app(pipeline=_FakePipeline())
+    response = app.test_client().get(
+        "/api/health", headers={"Origin": "chrome-extension://" + "b" * 32}
+    )
+    assert response.headers.get("Access-Control-Allow-Origin") is None
+
+
+def test_predict_rejects_invalid_confidence_before_model_call(client):
+    response = client.post("/api/predict", json={
+        "image": "ZmFrZQ==", "confidence_threshold": 1.5
+    })
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "INVALID_THRESHOLD"
+
+
+def test_predict_rejects_invalid_mode_before_model_call(client):
+    response = client.post("/api/predict", json={
+        "image": "ZmFrZQ==", "mode": "video"
+    })
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "INVALID_MODE"
+
+
+def test_predict_rejects_non_object_json(client):
+    response = client.post("/api/predict", data='["not", "an", "object"]',
+                           content_type="application/json")
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "MISSING_IMAGE"

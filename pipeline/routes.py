@@ -15,6 +15,36 @@ def _error(message: str, code: str, status: int = 400):
     return jsonify({"success": False, "error": message, "code": code}), status
 
 
+
+MAX_IMAGE_CHARS = 8 * 1024 * 1024
+MAX_RECORDING_FRAMES = 120
+
+
+def _json_object() -> dict[str, Any]:
+    payload = request.get_json(silent=True)
+    return payload if isinstance(payload, dict) else {}
+
+
+def _validate_session_id(value: Any) -> str | None:
+    session_id = str(value if value is not None else "default").strip()
+    if not session_id or len(session_id) > 128 or any(ord(ch) < 32 for ch in session_id):
+        return None
+    return session_id
+
+
+def _validate_images(images: Any) -> str | None:
+    if not isinstance(images, list) or not images:
+        return "Provide a non-empty 'images' array."
+    if len(images) > MAX_RECORDING_FRAMES:
+        return f"A recording may contain at most {MAX_RECORDING_FRAMES} frames."
+    for index, image in enumerate(images):
+        if not isinstance(image, str) or not image:
+            return f"Frame {index + 1} must be a non-empty base64 string."
+        if len(image) > MAX_IMAGE_CHARS:
+            return f"Frame {index + 1} exceeds the maximum encoded image size."
+    return None
+
+
 def _get_pipeline():
     return current_app.config["SIGNBRIDGE_PIPELINE"]
 
@@ -28,44 +58,58 @@ def health():
 @api_bp.post("/predict")
 def predict():
     pipeline = _get_pipeline()
-
-    mode = "word"
-    session_id = "default"
-    reset_sequence = False
-    model_version = None
-    confidence_threshold = None
-    image_b64: str | None = None
-
     if request.content_type and "multipart/form-data" in request.content_type:
         file = request.files.get("frame") or request.files.get("image")
-        if file is not None:
-            image_b64 = base64.b64encode(file.read()).decode("ascii")
+        if file is None:
+            return _error("Missing 'frame' file in multipart request.", "MISSING_IMAGE")
+        raw = file.read(MAX_IMAGE_CHARS + 1)
+        if len(raw) > MAX_IMAGE_CHARS:
+            return _error("Image exceeds the maximum allowed size.", "IMAGE_TOO_LARGE", 413)
+        image_b64 = base64.b64encode(raw).decode("ascii")
         mode = request.form.get("mode", "word")
-        session_id = request.form.get("session_id", "default")
-        reset_sequence = request.form.get("reset_sequence", "false").lower() == "true"
+        session_raw = request.form.get("session_id", "default")
+        reset_raw = request.form.get("reset_sequence", "false").lower()
         model_version = request.form.get("model_version") or None
         raw_thresh = request.form.get("confidence_threshold")
-        confidence_threshold = float(raw_thresh) if raw_thresh else None
     else:
-        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        payload = _json_object()
         image_b64 = payload.get("image")
         mode = str(payload.get("mode", "word"))
-        session_id = str(payload.get("session_id", "default"))
-        reset_sequence = bool(payload.get("reset_sequence", False))
+        session_raw = payload.get("session_id", "default")
+        reset_raw = payload.get("reset_sequence", False)
         model_version = payload.get("model_version") or None
         raw_thresh = payload.get("confidence_threshold")
-        confidence_threshold = float(raw_thresh) if raw_thresh is not None else None
 
-    if not image_b64:
+    if not isinstance(image_b64, str) or not image_b64.strip():
         return _error("Missing 'image' frame in request body.", "MISSING_IMAGE", 400)
+    if len(image_b64) > MAX_IMAGE_CHARS:
+        return _error("Image exceeds the maximum allowed size.", "IMAGE_TOO_LARGE", 413)
+    session_id = _validate_session_id(session_raw)
+    if session_id is None:
+        return _error("session_id must be 1-128 printable characters.", "INVALID_SESSION", 400)
+    if mode not in ("word", "sentence"):
+        return _error("mode must be 'word' or 'sentence'.", "INVALID_MODE", 400)
+    if model_version not in (None, "v1", "v2", "multimodal"):
+        return _error("model_version must be 'v1', 'v2', or 'multimodal'.", "INVALID_MODEL_VERSION", 400)
+    if isinstance(reset_raw, str):
+        if reset_raw not in ("true", "false"):
+            return _error("reset_sequence must be a boolean.", "INVALID_RESET", 400)
+        reset_sequence = reset_raw == "true"
+    elif isinstance(reset_raw, bool):
+        reset_sequence = reset_raw
+    else:
+        return _error("reset_sequence must be a boolean.", "INVALID_RESET", 400)
+    try:
+        confidence_threshold = None if raw_thresh in (None, "") else float(raw_thresh)
+    except (TypeError, ValueError):
+        return _error("confidence_threshold must be a number between 0 and 1.", "INVALID_THRESHOLD", 400)
+    if confidence_threshold is not None and not 0.0 <= confidence_threshold <= 1.0:
+        return _error("confidence_threshold must be between 0 and 1.", "INVALID_THRESHOLD", 400)
 
     try:
         result = pipeline.predict_from_base64(
-            image_b64=image_b64,
-            mode=mode,
-            session_id=session_id,
-            reset_sequence=reset_sequence,
-            model_version=model_version,
+            image_b64=image_b64.strip(), mode=mode, session_id=session_id,
+            reset_sequence=reset_sequence, model_version=model_version,
             confidence_threshold=confidence_threshold,
         )
         return jsonify(result), 200
@@ -73,23 +117,28 @@ def predict():
         return _error(str(exc), "INVALID_INPUT", 400)
     except RuntimeError as exc:
         return _error(str(exc), "MODEL_UNAVAILABLE", 503)
-    except Exception as exc:
-        return _error(f"Prediction failed: {exc}", "PREDICTION_ERROR", 500)
+    except Exception:
+        current_app.logger.exception("Prediction failed")
+        return _error("Prediction failed. Check server logs for details.", "PREDICTION_ERROR", 500)
 
 
 @api_bp.post("/predict/reset")
 def reset_predict():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
-    session_id = str(payload.get("session_id", "default"))
+    payload: dict[str, Any] = _json_object()
+    session_id = _validate_session_id(payload.get("session_id", "default"))
+    if session_id is None:
+        return _error("session_id must be 1-128 printable characters.", "INVALID_SESSION", 400)
     return jsonify(pipeline.reset_prediction_session(session_id)), 200
 
 
 @api_bp.post("/predict/glosses")
 def update_predict_glosses():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
-    session_id = str(payload.get("session_id", "default"))
+    payload: dict[str, Any] = _json_object()
+    session_id = _validate_session_id(payload.get("session_id", "default"))
+    if session_id is None:
+        return _error("session_id must be 1-128 printable characters.", "INVALID_SESSION", 400)
     glosses = payload.get("gloss_sequence")
     if not isinstance(glosses, list):
         return _error("'gloss_sequence' must be a list.", "INVALID_GLOSSES", 400)
@@ -99,7 +148,7 @@ def update_predict_glosses():
 @api_bp.post("/translate")
 def translate():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
 
     gloss_sequence = payload.get("gloss_sequence")
     if gloss_sequence is None:
@@ -128,7 +177,7 @@ def translate():
 @api_bp.post("/speak")
 def speak():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
     text = str(payload.get("text", "")).strip()
 
     if not text:
@@ -180,10 +229,13 @@ def dataset_summary():
 @api_bp.post("/dataset/record-word")
 def record_word():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
     label = str(payload.get("label", "")).strip()
     images = payload.get("images") or ([] if not payload.get("image") else [payload.get("image")])
     signer = str(payload.get("signer", "default"))
+    image_error = _validate_images(images)
+    if image_error:
+        return _error(image_error, "INVALID_RECORDING", 400)
 
     try:
         return jsonify(pipeline.record_word(label=label, images_b64=images, signer=signer)), 200
@@ -198,10 +250,13 @@ def record_word():
 @api_bp.post("/dataset/record-sentence")
 def record_sentence():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
     sentence = str(payload.get("sentence", "")).strip()
     images = payload.get("images") or []
     signer = str(payload.get("signer", "default"))
+    image_error = _validate_images(images)
+    if image_error:
+        return _error(image_error, "INVALID_RECORDING", 400)
 
     try:
         return jsonify(
@@ -215,10 +270,57 @@ def record_sentence():
         return _error(f"Failed to save sentence recording: {exc}", "RECORD_ERROR", 500)
 
 
+@api_bp.post("/dataset/multimodal/record-word")
+def record_multimodal_word():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = _json_object()
+    label = str(payload.get("label", "")).strip()
+    images = payload.get("images") or ([] if not payload.get("image") else [payload.get("image")])
+    signer = str(payload.get("signer", "default"))
+    image_error = _validate_images(images)
+    if image_error:
+        return _error(image_error, "INVALID_RECORDING", 400)
+
+    try:
+        return jsonify(
+            pipeline.record_multimodal_word(label=label, images_b64=images, signer=signer)
+        ), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_RECORDING", 400)
+    except RuntimeError as exc:
+        return _error(str(exc), "EXTRACTOR_UNAVAILABLE", 503)
+    except Exception as exc:
+        return _error(f"Failed to save multimodal word recording: {exc}", "RECORD_ERROR", 500)
+
+
+@api_bp.post("/dataset/multimodal/record-sentence")
+def record_multimodal_sentence():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = _json_object()
+    sentence = str(payload.get("sentence", "")).strip()
+    images = payload.get("images") or []
+    signer = str(payload.get("signer", "default"))
+    image_error = _validate_images(images)
+    if image_error:
+        return _error(image_error, "INVALID_RECORDING", 400)
+
+    try:
+        return jsonify(
+            pipeline.record_multimodal_sentence(
+                sentence=sentence, images_b64=images, signer=signer
+            )
+        ), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_RECORDING", 400)
+    except RuntimeError as exc:
+        return _error(str(exc), "EXTRACTOR_UNAVAILABLE", 503)
+    except Exception as exc:
+        return _error(f"Failed to save multimodal sentence recording: {exc}", "RECORD_ERROR", 500)
+
 @api_bp.delete("/dataset/sample")
 def delete_sample():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
     kind = str(payload.get("kind", ""))
     target = str(payload.get("target", ""))
     take_id = str(payload.get("take_id", ""))
@@ -235,7 +337,7 @@ def delete_sample():
 @api_bp.post("/dataset/check-hand")
 def dataset_check_hand():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
     image_b64 = payload.get("image")
     if not image_b64:
         return _error("Missing 'image' frame in request body.", "MISSING_IMAGE", 400)
@@ -248,6 +350,33 @@ def dataset_check_hand():
     except Exception as exc:
         return _error(f"Hand check failed: {exc}", "HAND_CHECK_ERROR", 500)
 
+@api_bp.post("/dataset/preview-multimodal")
+def preview_multimodal_landmarks():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = _json_object()
+    image_b64 = payload.get("image")
+
+    if not image_b64:
+        return _error(
+            "Missing 'image' frame in request body.",
+            "MISSING_IMAGE",
+            400,
+        )
+
+    try:
+        return jsonify(
+            pipeline.preview_multimodal_landmarks(image_b64=image_b64)
+        ), 200
+    except ValueError as exc:
+        return _error(str(exc), "INVALID_INPUT", 400)
+    except RuntimeError as exc:
+        return _error(str(exc), "EXTRACTOR_UNAVAILABLE", 503)
+    except Exception as exc:
+        return _error(
+            f"Multimodal preview failed: {exc}",
+            "MULTIMODAL_PREVIEW_ERROR",
+            500,
+        )
 
 @api_bp.get("/dataset/samples")
 def list_dataset_samples():
@@ -265,7 +394,7 @@ def list_dataset_samples():
 @api_bp.post("/models/retrain")
 def retrain_models():
     pipeline = _get_pipeline()
-    payload: dict[str, Any] = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = _json_object()
     target = str(payload.get("target", "both"))
     if target not in ("word", "sentence", "both"):
         return _error("'target' must be 'word', 'sentence', or 'both'.", "INVALID_TARGET", 400)
@@ -275,3 +404,23 @@ def retrain_models():
         return _error(str(exc), "RETRAIN_BUSY", 409)
     except Exception as exc:
         return _error(f"Retraining failed: {exc}", "RETRAIN_ERROR", 500)
+
+@api_bp.post("/models/multimodal/retrain")
+def retrain_multimodal_models():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = _json_object()
+    target = str(payload.get("target", "both"))
+
+    if target not in ("word", "sentence", "both"):
+        return _error(
+            "'target' must be 'word', 'sentence', or 'both'.",
+            "INVALID_TARGET",
+            400,
+        )
+
+    try:
+        return jsonify(pipeline.retrain_multimodal(target=target)), 200
+    except RuntimeError as exc:
+        return _error(str(exc), "RETRAIN_BUSY", 409)
+    except Exception as exc:
+        return _error(f"Multimodal retraining failed: {exc}", "RETRAIN_ERROR", 500)

@@ -19,6 +19,10 @@ from shared.config import (
     WORD_RF_MODEL_PATH,
     WORD_V2_METADATA_PATH,
     WORD_V2_MODEL_PATH,
+    WORD_MULTIMODAL_MODEL_PATH,
+    WORD_MULTIMODAL_METADATA_PATH,
+    SENTENCE_MULTIMODAL_MODEL_PATH,
+    SENTENCE_MULTIMODAL_METADATA_PATH,
 )
 from .landmarks import HandLandmarkExtractor
 
@@ -36,6 +40,10 @@ class ModelRegistry:
     word_v2_metadata: dict[str, Any] = field(default_factory=dict)
     sentence_v2_model: Any = None
     sentence_v2_metadata: dict[str, Any] = field(default_factory=dict)
+    word_multimodal_model: Any = None
+    word_multimodal_metadata: dict[str, Any] = field(default_factory=dict)
+    sentence_multimodal_model: Any = None
+    sentence_multimodal_metadata: dict[str, Any] = field(default_factory=dict)
     errors: dict[str, str] = field(default_factory=dict)
 
     def health_summary(self) -> dict[str, Any]:
@@ -72,6 +80,18 @@ class ModelRegistry:
                 "cv5_accuracy": self.word_v2_metadata.get("cv5_accuracy"),
                 "custom_samples_included": self.word_v2_metadata.get("custom_samples_included", 0),
                 "error": self.errors.get("word_v2"),
+            },
+            "word_multimodal": {
+                "loaded": self.word_multimodal_model is not None,
+                "classes": self.word_multimodal_metadata.get("classes", []),
+                "test_accuracy": self.word_multimodal_metadata.get("test_accuracy"),
+                "error": self.errors.get("word_multimodal"),
+            },
+            "sentence_multimodal": {
+                "loaded": self.sentence_multimodal_model is not None,
+                "classes": self.sentence_multimodal_metadata.get("classes", []),
+                "test_accuracy": self.sentence_multimodal_metadata.get("test_accuracy"),
+                "error": self.errors.get("sentence_multimodal"),
             },
             "sentence_v2": {
                 "loaded": self.sentence_v2_model is not None,
@@ -143,6 +163,52 @@ def reload_v2_models(registry: ModelRegistry, load_sentence: bool = True) -> Mod
     return registry
 
 
+
+def reload_multimodal_models(registry: ModelRegistry) -> ModelRegistry:
+    """Load experimental multimodal models without affecting v1/v2 models."""
+    import joblib
+
+    for key in ("word_multimodal", "sentence_multimodal"):
+        registry.errors.pop(key, None)
+
+    try:
+        if not WORD_MULTIMODAL_MODEL_PATH.exists():
+            raise FileNotFoundError("Multimodal word model has not been trained yet.")
+        saved = joblib.load(WORD_MULTIMODAL_MODEL_PATH)
+        registry.word_multimodal_model = saved["model"]
+        registry.word_multimodal_metadata = (
+            _load_json(WORD_MULTIMODAL_METADATA_PATH)
+            if WORD_MULTIMODAL_METADATA_PATH.exists()
+            else {"classes": list(saved["label_encoder"].classes_)}
+        )
+    except Exception as exc:
+        registry.word_multimodal_model = None
+        registry.errors["word_multimodal"] = str(exc)
+
+    try:
+        if not SENTENCE_MULTIMODAL_MODEL_PATH.exists():
+            raise FileNotFoundError("Multimodal sentence model has not been trained yet.")
+        if not SENTENCE_MULTIMODAL_METADATA_PATH.exists():
+            raise FileNotFoundError("Multimodal sentence metadata is missing.")
+
+        os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+        os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
+        os.environ.setdefault("KERAS_HOME", str(CV_MODULE_DIR / ".keras_cache"))
+        import tensorflow as tf
+
+        registry.sentence_multimodal_model = tf.keras.models.load_model(
+            str(SENTENCE_MULTIMODAL_MODEL_PATH)
+        )
+        registry.sentence_multimodal_metadata = _load_json(
+            SENTENCE_MULTIMODAL_METADATA_PATH
+        )
+    except Exception as exc:
+        registry.sentence_multimodal_model = None
+        registry.errors["sentence_multimodal"] = str(exc)
+
+    return registry
+
+
 def load_models(load_sentence_lstm: bool = True, load_v2: bool = True) -> ModelRegistry:
     """Load MediaPipe HandLandmarker, v1 models, and optional v2 models."""
     registry = ModelRegistry()
@@ -200,5 +266,8 @@ def load_models(load_sentence_lstm: bool = True, load_v2: bool = True) -> ModelR
     # 4. v2 Improved models (if available on disk)
     if load_v2:
         reload_v2_models(registry, load_sentence=load_sentence_lstm)
+
+    # Experimental models are optional; missing files do not affect v1/v2.
+    reload_multimodal_models(registry)
 
     return registry

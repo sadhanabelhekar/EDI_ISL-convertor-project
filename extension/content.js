@@ -4,7 +4,7 @@
   }
   window.__signbridgeContentScriptLoaded = true;
 
-  const SESSION_ID = "chrome_extension";
+  const SESSION_ID = `chrome_extension_${crypto.randomUUID()}`;
   const host = document.createElement("div");
   host.id = "signbridge-extension-root";
   document.documentElement.appendChild(host);

@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -22,7 +23,11 @@ const HAND_CONNECTIONS = [
   [5, 9], [9, 13], [13, 17],
 ];
 
-export default function CollectDataPage({ backendStatus, onModelsRetrained, onNotify }) {
+export default function CollectDataPage({
+  backendStatus,
+  onModelsRetrained,
+  onNotify,
+}) {
   const videoRef = useRef(null);
   const overlayCanvasRef = useRef(null);
   const captureCanvasRef = useRef(null);
@@ -32,12 +37,17 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
 
   const [cameraActive, setCameraActive] = useState(false);
   const [kind, setKind] = useState("word");
+  const [recordingMode, setRecordingMode] = useState("v2");
+
   const [summary, setSummary] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [samples, setSamples] = useState([]);
+
   const [selectedWord, setSelectedWord] = useState("MEETING");
   const [customWord, setCustomWord] = useState("");
-  const [selectedSentence, setSelectedSentence] = useState("let us start the meeting");
+  const [selectedSentence, setSelectedSentence] = useState(
+    "let us start the meeting"
+  );
   const [customSentence, setCustomSentence] = useState("");
   const [signer, setSigner] = useState("signer_1");
 
@@ -46,16 +56,26 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
   const [countdown, setCountdown] = useState(0);
   const [recording, setRecording] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
+
   const [retraining, setRetraining] = useState(false);
   const [retrainReport, setRetrainReport] = useState(null);
+
+  const [multimodalRetraining, setMultimodalRetraining] = useState(false);
+  const [multimodalReport, setMultimodalReport] = useState(null);
+
   const [lastSaved, setLastSaved] = useState(null);
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState(
     "Start camera and pick a sign to record genuine samples."
   );
 
+  const isMultimodal = recordingMode === "multimodal";
+
   const isCustomActive =
-    kind === "word" ? customWord.trim().length > 0 : customSentence.trim().length > 0;
+    kind === "word"
+      ? customWord.trim().length > 0
+      : customSentence.trim().length > 0;
+
   const activeTarget =
     kind === "word"
       ? (customWord.trim() || selectedWord).toUpperCase()
@@ -63,6 +83,7 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
 
   const loadSummary = useCallback(async () => {
     setLoadingSummary(true);
+
     try {
       const data = await api.getDatasetSummary();
       setSummary(data);
@@ -78,7 +99,7 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
       const data = await api.getDatasetSamples({ kind });
       setSamples(data.items || []);
     } catch {
-      // keep existing list if backend offline
+      // Keep the existing list if the backend is offline.
     }
   }, [kind]);
 
@@ -89,9 +110,12 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
 
   useEffect(() => {
     return () => {
-      if (handCheckTimerRef.current) clearInterval(handCheckTimerRef.current);
+      if (handCheckTimerRef.current) {
+        clearInterval(handCheckTimerRef.current);
+      }
+
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current.getTracks().forEach((track) => track.stop());
       }
     };
   }, []);
@@ -99,99 +123,219 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
   const clearOverlay = useCallback(() => {
     const canvas = overlayCanvasRef.current;
     if (!canvas) return;
-    canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+
+    canvas.getContext("2d")?.clearRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
   }, []);
 
-  const drawLandmarks = useCallback((landmarksPixel) => {
-    const canvas = overlayCanvasRef.current;
-    const video = videoRef.current;
-    if (!canvas || !video) return;
 
-    if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
+const drawLandmarks = useCallback((
+  landmarksPixel,
+  faceLandmarks = [],
+  poseLandmarks = []
+) => {
+  const canvas = overlayCanvasRef.current;
+  const video = videoRef.current;
+
+  if (!canvas || !video) return;
+
+  if (
+    canvas.width !== video.videoWidth ||
+    canvas.height !== video.videoHeight
+  ) {
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+  }
+
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const drawConnections = (points, connections, color, lineWidth = 2) => {
+    if (!points?.length) return;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+
+    for (const [start, end] of connections) {
+      if (!points[start] || !points[end]) continue;
+
+      ctx.beginPath();
+      ctx.moveTo(points[start][0] * w, points[start][1] * h);
+      ctx.lineTo(points[end][0] * w, points[end][1] * h);
+      ctx.stroke();
     }
+  };
 
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!landmarksPixel || landmarksPixel.length === 0) return;
+  const drawPoints = (points, color, radius = 2) => {
+    if (!points?.length) return;
 
-    for (const hand of landmarksPixel) {
-      ctx.strokeStyle = "#14B8A6";
-      ctx.lineWidth = 2.2;
-      for (const [start, end] of HAND_CONNECTIONS) {
-        if (!hand[start] || !hand[end]) continue;
-        ctx.beginPath();
-        ctx.moveTo(hand[start][0] * canvas.width, hand[start][1] * canvas.height);
-        ctx.lineTo(hand[end][0] * canvas.width, hand[end][1] * canvas.height);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "#5EEAD4";
-      for (const [nx, ny] of hand) {
-        ctx.beginPath();
-        ctx.arc(nx * canvas.width, ny * canvas.height, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    ctx.fillStyle = color;
+
+    for (const point of points) {
+      if (!point) continue;
+
+      ctx.beginPath();
+      ctx.arc(point[0] * w, point[1] * h, radius, 0, Math.PI * 2);
+      ctx.fill();
     }
-  }, []);
+  };
+
+  // Hand tracking (existing connections preserved).
+  for (const hand of landmarksPixel || []) {
+    drawConnections(hand, HAND_CONNECTIONS, "#14B8A6", 2.2);
+    drawPoints(hand, "#5EEAD4", 4);
+  }
+
+  // Face: selected eyebrow, eye, nose and mouth connections.
+  const FACE_CONNECTIONS = [
+    [70, 105], [105, 107],
+    [336, 334], [334, 300],
+    [33, 159], [159, 133], [133, 145], [145, 33],
+    [362, 386], [386, 263], [263, 374], [374, 362],
+    [61, 78], [78, 13], [13, 308],
+    [308, 291], [291, 14], [14, 61],
+    [168, 1], [1, 13], [1, 14],
+  ];
+
+  drawConnections(faceLandmarks, FACE_CONNECTIONS, "#F59E0B", 1.5);
+  drawPoints(faceLandmarks, "#FCD34D", 1.4);
+
+  // Upper-body pose skeleton.
+  const POSE_CONNECTIONS = [
+    [11, 12],
+    [11, 13], [13, 15],
+    [12, 14], [14, 16],
+    [11, 23], [12, 24],
+    [23, 24],
+    [23, 25], [25, 27],
+    [24, 26], [26, 28],
+  ];
+
+  drawConnections(poseLandmarks, POSE_CONNECTIONS, "#60A5FA", 2.5);
+  drawPoints(poseLandmarks, "#93C5FD", 3);
+}, []);
+
 
   const grabFrameDataUrl = useCallback(() => {
     const video = videoRef.current;
-    if (!video || video.readyState < 2 || video.videoWidth === 0) return null;
+
+    if (
+      !video ||
+      video.readyState < 2 ||
+      video.videoWidth === 0
+    ) {
+      return null;
+    }
+
     if (!captureCanvasRef.current) {
       captureCanvasRef.current = document.createElement("canvas");
     }
+
     const canvas = captureCanvasRef.current;
     canvas.width = 480;
-    canvas.height = Math.round((video.videoHeight || 360) * (480 / (video.videoWidth || 480)));
+    canvas.height = Math.round(
+      (video.videoHeight || 360) *
+        (480 / (video.videoWidth || 480))
+    );
+
     const ctx = canvas.getContext("2d");
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
     return canvas.toDataURL("image/jpeg", 0.82);
   }, []);
 
   const pollHandIndicator = useCallback(async () => {
-    if (!cameraActive || recording || handCheckInFlightRef.current) return;
+    if (
+      !cameraActive ||
+      recording ||
+      handCheckInFlightRef.current
+    ) {
+      return;
+    }
+
     const frame = grabFrameDataUrl();
     if (!frame) return;
+
     handCheckInFlightRef.current = true;
+
     try {
-      const res = await api.checkDatasetHand(frame);
+      const res = await api.previewMultimodalLandmarks(frame);
+
       setHandDetected(Boolean(res.hand_detected));
       setNumHands(res.num_hands || 0);
-      if (res.hand_detected) {
-        drawLandmarks(res.landmarks_pixel);
+
+      if (
+      res.hand_detected ||
+      res.face_landmarks_norm?.length ||
+      res.pose_landmarks_norm?.length
+     ) {
+        drawLandmarks(
+        res.landmarks_pixel,
+        res.face_landmarks_norm,
+       res.pose_landmarks_norm
+       );
       } else {
         clearOverlay();
       }
-    } catch {
-      // silent during background preview check
-    } finally {
+    } catch (error) {
+  console.error("Multimodal preview failed:", error);
+} finally {
       handCheckInFlightRef.current = false;
     }
-  }, [cameraActive, recording, grabFrameDataUrl, drawLandmarks, clearOverlay]);
+  }, [
+    cameraActive,
+    recording,
+    grabFrameDataUrl,
+    drawLandmarks,
+    clearOverlay,
+  ]);
 
   useEffect(() => {
     if (!cameraActive) return;
-    handCheckTimerRef.current = setInterval(pollHandIndicator, 450);
+
+    handCheckTimerRef.current = setInterval(
+      pollHandIndicator,
+      450
+    );
+
     return () => {
-      if (handCheckTimerRef.current) clearInterval(handCheckTimerRef.current);
+      if (handCheckTimerRef.current) {
+        clearInterval(handCheckTimerRef.current);
+      }
     };
   }, [cameraActive, pollHandIndicator]);
 
   const startCamera = async () => {
     setError("");
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          facingMode: "user",
+        },
         audio: false,
       });
+
       streamRef.current = stream;
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+
       setCameraActive(true);
-      setStatusMsg("Camera active. Verify hand detection before starting capture.");
+      setStatusMsg(
+        "Camera active. Verify hand detection before starting capture."
+      );
     } catch (err) {
       setError(`Webcam error: ${err.message}`);
     }
@@ -202,13 +346,16 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
       clearInterval(handCheckTimerRef.current);
       handCheckTimerRef.current = null;
     }
+
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
+
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+
     clearOverlay();
     setCameraActive(false);
     setHandDetected(false);
@@ -221,16 +368,22 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
     setCustomWord("");
   };
 
-  const handleSelectPresetSentence = (sent) => {
-    setSelectedSentence(sent);
+  const handleSelectPresetSentence = (sentence) => {
+    setSelectedSentence(sentence);
     setCustomSentence("");
   };
 
   const handleRecord = async () => {
     setError("");
     setLastSaved(null);
+
     if (!cameraActive) {
       setError("Please start the camera first.");
+      return;
+    }
+
+    if (!signer.trim()) {
+      setError("Please enter a signer tag.");
       return;
     }
 
@@ -240,69 +393,177 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
     setRecording(true);
     setProgress({ current: 0, total: totalFrames });
 
-    for (let sec = 3; sec >= 1; sec -= 1) {
-      setCountdown(sec);
-      setStatusMsg(`Get ready to sign "${activeTarget}" in ${sec}...`);
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    setCountdown(0);
-
-    setStatusMsg(
-      kind === "word"
-        ? `Capturing 10 real frames for "${activeTarget}"...`
-        : `Capturing 20 frames for "${activeTarget}"...`
-    );
-
-    const frames = [];
-    for (let i = 0; i < totalFrames; i += 1) {
-      const frame = grabFrameDataUrl();
-      if (frame) frames.push(frame);
-      setProgress({ current: i + 1, total: totalFrames });
-      await new Promise((r) => setTimeout(r, intervalMs));
-    }
-
     try {
-      if (kind === "word") {
-        const res = await api.recordWord({ label: activeTarget, images: frames, signer });
-        setLastSaved(res.saved);
+      for (let sec = 3; sec >= 1; sec -= 1) {
+        setCountdown(sec);
         setStatusMsg(
-          `Saved ${res.saved.frames_saved} valid hand frames for "${res.saved.label}".`
+          `Get ready to sign "${activeTarget}" in ${sec}...`
         );
-        onNotify?.({
-          title: `Recorded "${res.saved.label}"`,
-          message: `${res.saved.frames_saved} valid frames saved.`,
-          tone: "success",
-        });
-      } else {
-        const res = await api.recordSentence({ sentence: activeTarget, images: frames, signer });
-        setLastSaved(res.saved);
-        setStatusMsg(
-          `Saved 20-frame take (${res.saved.frames_with_hand}/20 frames with hands) for "${res.saved.sentence}".`
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1000)
         );
-        onNotify?.({
-          title: "Recorded sentence take",
-          message: res.saved.sentence,
-          tone: "success",
-        });
       }
-      await Promise.all([loadSummary(), loadSamples()]);
+
+      setCountdown(0);
+
+      setStatusMsg(
+        isMultimodal
+          ? `Capturing multimodal ${kind} frames for "${activeTarget}"...`
+          : kind === "word"
+            ? `Capturing 10 real frames for "${activeTarget}"...`
+            : `Capturing 20 frames for "${activeTarget}"...`
+      );
+
+      const frames = [];
+
+      for (let i = 0; i < totalFrames; i += 1) {
+        const frame = grabFrameDataUrl();
+
+        if (frame) frames.push(frame);
+
+        setProgress({
+          current: i + 1,
+          total: totalFrames,
+        });
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, intervalMs)
+        );
+      }
+
+      if (frames.length === 0) {
+        throw new Error(
+          "No usable webcam frames were captured. Please try again."
+        );
+      }
+
+      if (isMultimodal) {
+        if (kind === "word") {
+          const res = await api.recordMultimodalWord({
+            label: activeTarget,
+            images: frames,
+            signer: signer.trim(),
+          });
+
+          setLastSaved(null);
+
+          setStatusMsg(
+            `Multimodal word saved: ${res.frames_saved} valid frames, ` +
+            `${res.frames_with_face} with face and ` +
+            `${res.frames_with_pose} with pose.`
+          );
+
+          onNotify?.({
+            title: `Multimodal word recorded: ${res.label}`,
+            message:
+              `${res.frames_saved} frames saved; ` +
+              `face: ${res.frames_with_face}, ` +
+              `pose: ${res.frames_with_pose}.`,
+            tone: "success",
+          });
+        } else {
+          const res = await api.recordMultimodalSentence({
+            sentence: activeTarget,
+            images: frames,
+            signer: signer.trim(),
+          });
+
+          setLastSaved(null);
+
+          setStatusMsg(
+            `Multimodal sentence saved: ` +
+            `${res.frames_with_hand}/${res.frames_received} frames with hands, ` +
+            `${res.frames_with_face} with face and ` +
+            `${res.frames_with_pose} with pose.`
+          );
+
+          onNotify?.({
+            title: "Multimodal sentence recorded",
+            message:
+              `${res.frames_with_hand}/${res.frames_received} frames with hands; ` +
+              `face: ${res.frames_with_face}, ` +
+              `pose: ${res.frames_with_pose}.`,
+            tone: "success",
+          });
+        }
+      } else {
+        if (kind === "word") {
+          const res = await api.recordWord({
+            label: activeTarget,
+            images: frames,
+            signer: signer.trim(),
+          });
+
+          setLastSaved(res.saved);
+
+          setStatusMsg(
+            `Saved ${res.saved.frames_saved} valid hand frames ` +
+            `for "${res.saved.label}".`
+          );
+
+          onNotify?.({
+            title: `Recorded "${res.saved.label}"`,
+            message: `${res.saved.frames_saved} valid frames saved.`,
+            tone: "success",
+          });
+        } else {
+          const res = await api.recordSentence({
+            sentence: activeTarget,
+            images: frames,
+            signer: signer.trim(),
+          });
+
+          setLastSaved(res.saved);
+
+          setStatusMsg(
+            `Saved 20-frame take ` +
+            `(${res.saved.frames_with_hand}/20 frames with hands) ` +
+            `for "${res.saved.sentence}".`
+          );
+
+          onNotify?.({
+            title: "Recorded sentence take",
+            message: res.saved.sentence,
+            tone: "success",
+          });
+        }
+
+        await Promise.all([loadSummary(), loadSamples()]);
+      }
     } catch (err) {
       setError(err.message);
-      setStatusMsg("Recording rejected (no valid hands or backend error).");
+      setStatusMsg(
+        "Recording rejected. Check hand detection and try again."
+      );
     } finally {
+      setCountdown(0);
       setRecording(false);
     }
   };
 
   const handleDeleteTake = async (takeKind, target, takeId) => {
     setError("");
+
     try {
-      await api.deleteDatasetSample({ kind: takeKind, target, takeId });
+      await api.deleteDatasetSample({
+        kind: takeKind,
+        target,
+        takeId,
+      });
+
       if (lastSaved?.take_id === takeId) {
         setLastSaved(null);
       }
+
       setStatusMsg(`Deleted take ${takeId} for "${target}".`);
-      onNotify?.({ title: "Recording deleted", message: `${target} (${takeId})`, tone: "info" });
+
+      onNotify?.({
+        title: "Recording deleted",
+        message: `${target} (${takeId})`,
+        tone: "info",
+      });
+
       await Promise.all([loadSummary(), loadSamples()]);
     } catch (err) {
       setError(err.message);
@@ -312,17 +573,58 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
   const handleRetrain = async () => {
     setError("");
     setRetraining(true);
-    setStatusMsg("Training v2 models on genuine corpus + custom recordings...");
+    setStatusMsg(
+      "Training v2 models on genuine corpus + custom recordings..."
+    );
+
     try {
       const res = await api.retrainModels("both");
+
       setRetrainReport(res);
-      setStatusMsg("v2 models retrained and reloaded with honest validation metrics.");
-      onNotify?.({ title: "V2 models retrained", tone: "success" });
+      setStatusMsg(
+        "v2 models retrained and reloaded with validation metrics."
+      );
+
+      onNotify?.({
+        title: "V2 models retrained",
+        tone: "success",
+      });
+
       onModelsRetrained?.();
     } catch (err) {
       setError(err.message);
     } finally {
       setRetraining(false);
+    }
+  };
+
+  const handleMultimodalRetrain = async () => {
+    setError("");
+    setMultimodalRetraining(true);
+    setStatusMsg(
+      "Training experimental multimodal models from hand + face + pose recordings..."
+    );
+
+    try {
+      const res = await api.retrainMultimodalModels("both");
+
+      setMultimodalReport(res);
+
+      setStatusMsg(
+        "Multimodal training finished. Review the training report before using these models."
+      );
+
+      onNotify?.({
+        title: "Multimodal training finished",
+        message: "Review the training report and validation metrics.",
+        tone: "success",
+      });
+
+      onModelsRetrained?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setMultimodalRetraining(false);
     }
   };
 
@@ -334,22 +636,54 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
-            ISL Dataset Collector &amp; v2 Retraining
+            ISL Dataset Collector &amp; Model Training
           </h1>
+
           <p className="mt-1 text-sm text-[#94A3B8]">
-            Record genuine webcam hand landmarks for baseline and meeting signs, then retrain v2 models.
+            Collect genuine ISL recordings and train separate hand-only
+            and multimodal models.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRetrain}
-          disabled={retraining || backendStatus?.status !== "ok"}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#4F46E5] disabled:cursor-not-allowed disabled:bg-[#2B3B54] disabled:text-[#94A3B8]"
-        >
-          <Cpu className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`} aria-hidden="true" />
-          {retraining ? "Retraining v2 Models..." : "Retrain v2 Models"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleRetrain}
+            disabled={
+              retraining ||
+              multimodalRetraining ||
+              backendStatus?.status !== "ok"
+            }
+            className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#4F46E5] disabled:cursor-not-allowed disabled:bg-[#2B3B54] disabled:text-[#94A3B8]"
+          >
+            <Cpu
+              className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            {retraining ? "Retraining v2..." : "Retrain v2"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleMultimodalRetrain}
+            disabled={
+              multimodalRetraining ||
+              retraining ||
+              backendStatus?.status !== "ok"
+            }
+            className="inline-flex items-center gap-2 rounded-xl border border-[#14B8A6]/50 bg-[#122634] px-4 py-2 text-sm font-semibold text-[#5EEAD4] transition-colors hover:bg-[#164052] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Cpu
+              className={`h-4 w-4 ${
+                multimodalRetraining ? "animate-spin" : ""
+              }`}
+              aria-hidden="true"
+            />
+            {multimodalRetraining
+              ? "Training Multimodal..."
+              : "Train Multimodal"}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -357,7 +691,10 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 p-4 text-sm text-rose-100"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
+            aria-hidden="true"
+          />
           <span>{error}</span>
         </div>
       )}
@@ -365,42 +702,59 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
       {retrainReport && (
         <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#122634] p-4 text-sm text-[#E6FFFA]">
           <div className="flex items-center gap-2 font-semibold text-[#5EEAD4]">
-            <CheckCircle2 className="h-4 w-4 text-[#14B8A6]" aria-hidden="true" />
-            v2 Retraining Complete (Honest Held-Out Validation Metrics)
+            <CheckCircle2
+              className="h-4 w-4 text-[#14B8A6]"
+              aria-hidden="true"
+            />
+            v2 Retraining Report
           </div>
+
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {retrainReport.word_v2 && (
               <div className="space-y-1 rounded-xl border border-[#2E415E] bg-[#142033] p-3 text-xs text-[#CBD5E1]">
                 <div className="font-semibold text-[#F8FAFC]">
-                  Word Classifier (v2: {retrainReport.word_v2.selected_model})
+                  Word Classifier (v2:{" "}
+                  {retrainReport.word_v2.selected_model})
                 </div>
+
                 <div>
-                  Classes: <strong>{retrainReport.word_v2.num_classes}</strong> • Total samples:{" "}
+                  Classes:{" "}
+                  <strong>{retrainReport.word_v2.num_classes}</strong>
+                  {" "}• Total samples:{" "}
                   <strong>{retrainReport.word_v2.total_samples}</strong>
                 </div>
+
                 <div>
-                  80/20 Test Split Accuracy:{" "}
+                  Test Accuracy:{" "}
                   <strong className="text-[#5EEAD4]">
                     {(retrainReport.word_v2.eval_split_accuracy * 100).toFixed(1)}%
                   </strong>
                 </div>
+
                 <div>
-                  Group-Aware 5-Fold CV Accuracy:{" "}
+                  Group-Aware CV Accuracy:{" "}
                   <strong className="text-[#5EEAD4]">
                     {(retrainReport.word_v2.cv5_accuracy * 100).toFixed(1)}%
                   </strong>
                 </div>
               </div>
             )}
+
             {retrainReport.sentence_v2 && (
               <div className="space-y-1 rounded-xl border border-[#2E415E] bg-[#142033] p-3 text-xs text-[#CBD5E1]">
-                <div className="font-semibold text-[#F8FAFC]">Sentence Classifier (v2)</div>
+                <div className="font-semibold text-[#F8FAFC]">
+                  Sentence Classifier (v2)
+                </div>
+
                 <div>
-                  Classes: <strong>{retrainReport.sentence_v2.num_classes}</strong> • Total takes:{" "}
+                  Classes:{" "}
+                  <strong>{retrainReport.sentence_v2.num_classes}</strong>
+                  {" "}• Total takes:{" "}
                   <strong>{retrainReport.sentence_v2.total_sequences}</strong>
                 </div>
+
                 <div>
-                  Held-Out 80/20 Test Accuracy:{" "}
+                  Test Accuracy:{" "}
                   <strong className="text-[#5EEAD4]">
                     {(retrainReport.sentence_v2.eval_split_accuracy * 100).toFixed(1)}%
                   </strong>
@@ -411,12 +765,37 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
         </div>
       )}
 
+      {multimodalReport && (
+        <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#122634] p-4 text-sm text-[#E6FFFA]">
+          <div className="flex items-center gap-2 font-semibold text-[#5EEAD4]">
+            <CheckCircle2
+              className="h-4 w-4"
+              aria-hidden="true"
+            />
+            Multimodal Training Report
+          </div>
+
+          <p className="mt-2 text-xs text-[#CBD5E1]">
+            This is a separate experimental model using hand, face and
+            pose features. A trained model is not automatically more
+            accurate; compare its held-out results against the v2 baseline.
+          </p>
+
+          <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-[#2E415E] bg-[#101827] p-3 text-xs text-[#CBD5E1]">
+            {JSON.stringify(multimodalReport, null, 2)}
+          </pre>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Webcam Recorder */}
         <section className="sb-card space-y-4 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-[#F8FAFC]">Webcam Capture Studio</h2>
+              <h2 className="text-sm font-semibold text-[#F8FAFC]">
+                Webcam Capture Studio
+              </h2>
+
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                   handDetected
@@ -425,25 +804,101 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
                 }`}
               >
                 <Hand className="h-3 w-3" aria-hidden="true" />
-                {handDetected ? `Hand Detected (${numHands})` : "No Hand Detected"}
+                {handDetected
+                  ? `Hand Detected (${numHands})`
+                  : "No Hand Detected"}
               </span>
+            </div>
+          </div>
+
+          {/* Collection pipeline selector */}
+          <div className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+              Recording Pipeline
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => {
+                  setRecordingMode("v2");
+                  setLastSaved(null);
+                  setStatusMsg("Hand-only v2 recording selected.");
+                }}
+                className={`rounded-xl border px-3 py-3 text-left transition-colors ${
+                  recordingMode === "v2"
+                    ? "border-[#6366F1] bg-[#6366F1]/20 text-[#F8FAFC]"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <div className="text-sm font-semibold">
+                  Hand-only v2
+                </div>
+                <div className="mt-1 text-[11px]">
+                  Existing baseline pipeline
+                </div>
+              </button>
+
+              <button
+                type="button"
+                disabled={recording}
+                onClick={() => {
+                  setRecordingMode("multimodal");
+                  setLastSaved(null);
+                  setStatusMsg(
+                    "Multimodal recording selected: hands + face + pose."
+                  );
+                }}
+                className={`rounded-xl border px-3 py-3 text-left transition-colors ${
+                  recordingMode === "multimodal"
+                    ? "border-[#14B8A6] bg-[#14B8A6]/15 text-[#5EEAD4]"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <div className="text-sm font-semibold">
+                  Multimodal
+                </div>
+                <div className="mt-1 text-[11px]">
+                  Hands + face + pose
+                </div>
+              </button>
+            </div>
+
+            <p className="text-[11px] text-[#94A3B8]">
+              {isMultimodal
+                ? "Frames are processed by the multimodal extractor on the backend. Face and pose detection counts are reported after recording."
+                : "Uses the existing hand-only dataset collector and v2 model training."}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+              Recording Type
             </div>
 
             <div className="flex rounded-xl border border-[#2E415E] bg-[#142033] p-0.5">
               <button
                 type="button"
+                disabled={recording}
                 onClick={() => setKind("word")}
                 className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                  kind === "word" ? "bg-[#6366F1] text-[#F8FAFC]" : "text-[#94A3B8]"
+                  kind === "word"
+                    ? "bg-[#6366F1] text-[#F8FAFC]"
+                    : "text-[#94A3B8]"
                 }`}
               >
                 Word (10 frames)
               </button>
+
               <button
                 type="button"
+                disabled={recording}
                 onClick={() => setKind("sentence")}
                 className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                  kind === "sentence" ? "bg-[#6366F1] text-[#F8FAFC]" : "text-[#94A3B8]"
+                  kind === "sentence"
+                    ? "bg-[#6366F1] text-[#F8FAFC]"
+                    : "text-[#94A3B8]"
                 }`}
               >
                 Sentence (20 frames)
@@ -459,10 +914,12 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
               playsInline
               className="h-full w-full -scale-x-100 object-cover"
             />
+
             <canvas
               ref={overlayCanvasRef}
               className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover"
             />
+
             {countdown > 0 && (
               <div className="absolute inset-0 flex items-center justify-center bg-[#101827]/70">
                 <span className="rounded-2xl bg-[#6366F1] px-6 py-3 text-4xl font-bold text-[#F8FAFC] shadow-lg">
@@ -470,24 +927,32 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
                 </span>
               </div>
             )}
+
             {!cameraActive && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#101827]/85 text-[#94A3B8]">
-                <CameraOff className="h-7 w-7 text-[#94A3B8]" aria-hidden="true" />
-                <span className="text-xs">Start camera to record genuine ISL samples</span>
+                <CameraOff
+                  className="h-7 w-7 text-[#94A3B8]"
+                  aria-hidden="true"
+                />
+                <span className="text-xs">
+                  Start camera to record genuine ISL samples
+                </span>
               </div>
             )}
           </div>
 
-          {/* Active Target Banner */}
+          {/* Active Target */}
           <div className="flex items-center justify-between rounded-xl border border-[#14B8A6]/40 bg-[#122634] px-4 py-2.5">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5EEAD4]">
                 Active Recording Target
               </div>
+
               <div className="mt-0.5 font-mono text-base font-bold text-[#F8FAFC]">
                 {activeTarget}
               </div>
             </div>
+
             <span className="rounded-md border border-[#14B8A6]/40 bg-[#142033] px-2.5 py-1 text-xs font-semibold text-[#5EEAD4]">
               {isCustomActive ? "Custom Label" : "Preset"}
             </span>
@@ -495,19 +960,29 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="target-select" className="block text-xs font-medium text-[#CBD5E1]">
-                {kind === "word" ? "Select Preset Word" : "Select Preset Sentence"}
+              <label
+                htmlFor="target-select"
+                className="block text-xs font-medium text-[#CBD5E1]"
+              >
+                {kind === "word"
+                  ? "Select Preset Word"
+                  : "Select Preset Sentence"}
               </label>
+
               {kind === "word" ? (
                 <select
                   id="target-select"
                   value={selectedWord}
-                  onChange={(e) => handleSelectPresetWord(e.target.value)}
+                  onChange={(e) =>
+                    handleSelectPresetWord(e.target.value)
+                  }
+                  disabled={recording}
                   className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC]"
                 >
-                  {wordList.map((w) => (
-                    <option key={w.label} value={w.label}>
-                      {w.label} ({w.category}, {w.total_samples} samples)
+                  {wordList.map((word) => (
+                    <option key={word.label} value={word.label}>
+                      {word.label} ({word.category},{" "}
+                      {word.total_samples} samples)
                     </option>
                   ))}
                 </select>
@@ -515,12 +990,19 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
                 <select
                   id="target-select"
                   value={selectedSentence}
-                  onChange={(e) => handleSelectPresetSentence(e.target.value)}
+                  onChange={(e) =>
+                    handleSelectPresetSentence(e.target.value)
+                  }
+                  disabled={recording}
                   className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC]"
                 >
-                  {sentenceList.map((s) => (
-                    <option key={s.sentence} value={s.sentence}>
-                      {s.sentence} ({s.category}, {s.total_takes} takes)
+                  {sentenceList.map((sentence) => (
+                    <option
+                      key={sentence.sentence}
+                      value={sentence.sentence}
+                    >
+                      {sentence.sentence} ({sentence.category},{" "}
+                      {sentence.total_takes} takes)
                     </option>
                   ))}
                 </select>
@@ -528,37 +1010,51 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
             </div>
 
             <div>
-              <label htmlFor="signer-input" className="block text-xs font-medium text-[#CBD5E1]">
+              <label
+                htmlFor="signer-input"
+                className="block text-xs font-medium text-[#CBD5E1]"
+              >
                 Signer Tag
               </label>
+
               <input
                 id="signer-input"
                 type="text"
                 value={signer}
                 onChange={(e) => setSigner(e.target.value)}
                 placeholder="e.g. signer_1"
+                disabled={recording}
                 className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="custom-label-input" className="block text-xs font-medium text-[#CBD5E1]">
+            <label
+              htmlFor="custom-label-input"
+              className="block text-xs font-medium text-[#CBD5E1]"
+            >
               {kind === "word"
-                ? "Or Enter New Custom Word (cleared when selecting a preset)"
-                : "Or Enter New Custom Sentence (cleared when selecting a preset)"}
+                ? "Or Enter New Custom Word"
+                : "Or Enter New Custom Sentence"}
             </label>
+
             <input
               id="custom-label-input"
               type="text"
-              value={kind === "word" ? customWord : customSentence}
+              value={
+                kind === "word" ? customWord : customSentence
+              }
+              disabled={recording}
               onChange={(e) =>
                 kind === "word"
                   ? setCustomWord(e.target.value)
                   : setCustomSentence(e.target.value)
               }
               placeholder={
-                kind === "word" ? "e.g. PRESENTATION" : "e.g. please open the slides"
+                kind === "word"
+                  ? "e.g. PRESENTATION"
+                  : "e.g. please open the slides"
               }
               className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
             />
@@ -571,16 +1067,23 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
                 onClick={startCamera}
                 className="inline-flex items-center gap-2 rounded-xl border border-[#2E415E] bg-[#142033] px-4 py-2 text-sm font-semibold text-[#F8FAFC] hover:bg-[#22324B]"
               >
-                <Camera className="h-4 w-4 text-[#14B8A6]" aria-hidden="true" />
+                <Camera
+                  className="h-4 w-4 text-[#14B8A6]"
+                  aria-hidden="true"
+                />
                 Start Camera
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopCamera}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/25"
+                disabled={recording}
+                className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
               >
-                <CameraOff className="h-4 w-4" aria-hidden="true" />
+                <CameraOff
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
                 Stop Camera
               </button>
             )}
@@ -592,45 +1095,58 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-[#F8FAFC] hover:bg-[#4F46E5] disabled:cursor-not-allowed disabled:bg-[#2B3B54] disabled:text-[#94A3B8]"
             >
               <Video className="h-4 w-4" aria-hidden="true" />
+
               {countdown > 0
                 ? `Starting in ${countdown}...`
                 : recording
-                ? `Recording (${progress.current}/${progress.total})...`
-                : kind === "word"
-                ? "Record Word (3s timer)"
-                : "Record Sentence (3s timer)"}
+                  ? `Recording (${progress.current}/${progress.total})...`
+                  : kind === "word"
+                    ? "Record Word (3s timer)"
+                    : "Record Sentence (3s timer)"}
             </button>
 
-            {lastSaved && (
+            {lastSaved && !isMultimodal && (
               <button
                 type="button"
                 onClick={() =>
                   handleDeleteTake(
                     lastSaved.kind,
-                    lastSaved.kind === "word" ? lastSaved.label : lastSaved.sentence,
+                    lastSaved.kind === "word"
+                      ? lastSaved.label
+                      : lastSaved.sentence,
                     lastSaved.take_id
                   )
                 }
                 className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Trash2
+                  className="h-3.5 w-3.5"
+                  aria-hidden="true"
+                />
                 Discard Last
               </button>
             )}
           </div>
 
-          <p aria-live="polite" className="text-xs text-[#94A3B8]">
+          <p
+            aria-live="polite"
+            className="text-xs text-[#94A3B8]"
+          >
             {statusMsg}
           </p>
         </section>
 
-        {/* Right: Dataset Inventory & Custom Takes Browser */}
+        {/* Right: Existing v2 Dataset Inventory */}
         <section className="sb-card space-y-4 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-6">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-              <Database className="h-4 w-4 text-[#14B8A6]" aria-hidden="true" />
-              Genuine Dataset Coverage
+              <Database
+                className="h-4 w-4 text-[#14B8A6]"
+                aria-hidden="true"
+              />
+              Hand-only v2 Dataset Coverage
             </h2>
+
             <button
               type="button"
               onClick={() => {
@@ -640,10 +1156,21 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
               disabled={loadingSummary}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E415E] bg-[#142033] px-2.5 py-1 text-xs font-medium text-[#CBD5E1] hover:bg-[#22324B]"
             >
-              <RefreshCw className={`h-3 w-3 ${loadingSummary ? "animate-spin" : ""}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3 w-3 ${
+                  loadingSummary ? "animate-spin" : ""
+                }`}
+                aria-hidden="true"
+              />
               Refresh
             </button>
           </div>
+
+          <p className="text-xs text-[#94A3B8]">
+            This inventory displays the existing v2 dataset. Multimodal
+            recordings are stored separately and are not included in
+            these counts.
+          </p>
 
           {summary?.totals && (
             <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[#2B3B54] bg-[#142033] p-3 text-xs sm:grid-cols-4">
@@ -653,18 +1180,21 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
                   {summary.totals.word_classes}
                 </dd>
               </div>
+
               <div>
                 <dt className="text-[#94A3B8]">Custom Frames</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-[#5EEAD4]">
                   {summary.totals.custom_word_frames}
                 </dd>
               </div>
+
               <div>
                 <dt className="text-[#94A3B8]">Sentence Classes</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-[#F8FAFC]">
                   {summary.totals.sentence_classes}
                 </dd>
               </div>
+
               <div>
                 <dt className="text-[#94A3B8]">Custom Takes</dt>
                 <dd className="mt-0.5 text-sm font-semibold text-[#5EEAD4]">
@@ -687,74 +1217,129 @@ export default function CollectDataPage({ backendStatus, onModelsRetrained, onNo
                   <th className="px-3 py-2.5 font-semibold">Total</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-[#25354C] text-[#CBD5E1]">
-                {(kind === "word" ? wordList : sentenceList).map((item) => {
-                  const label = kind === "word" ? item.label : item.sentence;
-                  const corpus = kind === "word" ? item.corpus_samples : item.corpus_takes;
-                  const custom = kind === "word" ? item.custom_samples : item.custom_takes;
-                  const total = kind === "word" ? item.total_samples : item.total_takes;
-                  const minNeeded = kind === "word" ? 8 : 4;
-                  const isSelected = !isCustomActive && activeTarget === label;
-                  return (
-                    <tr
-                      key={label}
-                      onClick={() =>
-                        kind === "word"
-                          ? handleSelectPresetWord(label)
-                          : handleSelectPresetSentence(label)
-                      }
-                      className={`cursor-pointer transition-colors hover:bg-[#1D2A3D] ${
-                        isSelected ? "bg-[#6366F1]/20" : ""
-                      }`}
-                    >
-                      <td className="px-3 py-2 font-medium text-[#F8FAFC]">{label}</td>
-                      <td className="px-3 py-2 text-[#94A3B8]">{item.category}</td>
-                      <td className="px-3 py-2 font-mono">{corpus}</td>
-                      <td className="px-3 py-2 font-mono text-[#5EEAD4]">{custom}</td>
-                      <td
-                        className={`px-3 py-2 font-mono font-semibold ${
-                          total >= minNeeded ? "text-[#5EEAD4]" : "text-amber-300"
+                {(kind === "word" ? wordList : sentenceList).map(
+                  (item) => {
+                    const label =
+                      kind === "word"
+                        ? item.label
+                        : item.sentence;
+
+                    const corpus =
+                      kind === "word"
+                        ? item.corpus_samples
+                        : item.corpus_takes;
+
+                    const custom =
+                      kind === "word"
+                        ? item.custom_samples
+                        : item.custom_takes;
+
+                    const total =
+                      kind === "word"
+                        ? item.total_samples
+                        : item.total_takes;
+
+                    const minNeeded = kind === "word" ? 8 : 4;
+
+                    const isSelected =
+                      !isCustomActive && activeTarget === label;
+
+                    return (
+                      <tr
+                        key={label}
+                        onClick={() =>
+                          kind === "word"
+                            ? handleSelectPresetWord(label)
+                            : handleSelectPresetSentence(label)
+                        }
+                        className={`cursor-pointer transition-colors hover:bg-[#1D2A3D] ${
+                          isSelected ? "bg-[#6366F1]/20" : ""
                         }`}
                       >
-                        {total} {total < minNeeded ? `(need ${minNeeded})` : ""}
-                      </td>
-                    </tr>
-                  );
-                })}
+                        <td className="px-3 py-2 font-medium text-[#F8FAFC]">
+                          {label}
+                        </td>
+
+                        <td className="px-3 py-2 text-[#94A3B8]">
+                          {item.category}
+                        </td>
+
+                        <td className="px-3 py-2 font-mono">
+                          {corpus}
+                        </td>
+
+                        <td className="px-3 py-2 font-mono text-[#5EEAD4]">
+                          {custom}
+                        </td>
+
+                        <td
+                          className={`px-3 py-2 font-mono font-semibold ${
+                            total >= minNeeded
+                              ? "text-[#5EEAD4]"
+                              : "text-amber-300"
+                          }`}
+                        >
+                          {total}{" "}
+                          {total < minNeeded
+                            ? `(need ${minNeeded})`
+                            : ""}
+                        </td>
+                      </tr>
+                    );
+                  }
+                )}
               </tbody>
             </table>
           </div>
 
-          {/* Saved Custom Recordings Browser */}
+          {/* Existing v2 Custom Recordings Browser */}
           <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-              Saved Custom {kind === "word" ? "Word" : "Sentence"} Takes ({samples.length})
+              Saved v2 Custom{" "}
+              {kind === "word" ? "Word" : "Sentence"} Takes (
+              {samples.length})
             </h3>
+
             <div className="max-h-40 overflow-y-auto rounded-xl border border-[#2B3B54] bg-[#142033] p-2">
               {samples.length === 0 ? (
                 <p className="p-2 text-xs text-[#94A3B8]">
-                  No custom {kind} takes recorded yet. Original corpus samples are preserved separately.
+                  No custom {kind} takes recorded yet. Original corpus
+                  samples are preserved separately.
                 </p>
               ) : (
                 <ul className="space-y-1.5">
-                  {samples.map((s) => (
+                  {samples.map((sample) => (
                     <li
-                      key={`${s.kind}-${s.target}-${s.take_id}`}
+                      key={`${sample.kind}-${sample.target}-${sample.take_id}`}
                       className="flex items-center justify-between gap-2 rounded-lg border border-[#2E415E] bg-[#1D2A3D] px-3 py-1.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-semibold text-[#F8FAFC]">{s.target}</span>{" "}
+                        <span className="font-semibold text-[#F8FAFC]">
+                          {sample.target}
+                        </span>{" "}
                         <span className="font-mono text-[#94A3B8]">
-                          • {s.frames} frames • {s.signer}
+                          • {sample.frames} frames • {sample.signer}
                         </span>
                       </div>
+
                       <button
                         type="button"
-                        onClick={() => handleDeleteTake(s.kind, s.target, s.take_id)}
-                        aria-label={`Delete recording ${s.take_id} for ${s.target}`}
+                        onClick={() =>
+                          handleDeleteTake(
+                            sample.kind,
+                            sample.target,
+                            sample.take_id
+                          )
+                        }
+                        aria-label={`Delete recording ${sample.take_id} for ${sample.target}`}
                         className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/25"
                       >
-                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        <Trash2
+                          className="h-3 w-3"
+                          aria-hidden="true"
+                        />
                         Delete
                       </button>
                     </li>

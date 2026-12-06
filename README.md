@@ -7,7 +7,7 @@ interpreters are scarce and expensive.
 
 **SignBridge** is a Chrome extension plus a local recognition engine. It watches the signer's webcam, recognises
 ISL signs, rewrites the ISL gloss order into grammatical English, shows it on screen and can speak it aloud.
-A "conversation mode" shows live captions of the other person so the exchange works in both directions.
+A conversation mode can use the browser's speech-recognition capability to caption speech picked up by the local microphone. It does not directly tap the remote participant's WebRTC audio track; results depend on browser support, microphone routing and permissions.
 
 > Status: research prototype. Read [Results](#results-honest) and
 > [Limitations and ethics](docs/LIMITATIONS_AND_ETHICS.md) before trusting any output.
@@ -21,6 +21,7 @@ Webcam -> MediaPipe hand landmarks -> sign classifier (word / sentence)
 ```
 
 Full diagram and API: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [shared/data_contract.md](shared/data_contract.md).
+Verified implementation-vs-PPT technology mapping: [docs/TECH_STACK_AUDIT.md](docs/TECH_STACK_AUDIT.md).
 
 | Part | Folder | Job |
 |---|---|---|
@@ -33,17 +34,22 @@ Full diagram and API: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [shared/data
 ## Quick start
 
 ```bash
-git lfs install && git lfs pull            # the v2 word model is stored with Git LFS (about 260 MB)
-python -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
+python -m venv .venv
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pipeline.app                     # API on http://127.0.0.1:5000
+python scripts/download_hand_landmarker.py
 ```
 
 Extension: open `chrome://extensions`, turn on Developer mode, **Load unpacked**, choose the `extension/` folder,
-then open a Meet or Zoom tab. Dashboard: `cd frontend && npm install && npm run dev`.
+then copy the extension ID displayed on its card. In the same PowerShell window used to start the backend, set:
+`$env:SIGNBRIDGE_EXTENSION_ID="paste_the_32_character_extension_id_here"`
+then run `python -m pipeline.app` in that same PowerShell window and open a Meet or Zoom tab. Dashboard: `cd frontend && npm install && npm run dev`.
 
-If `git lfs pull` was skipped, `cv-module/models/v2/word_v2_model.joblib` will be a 134-byte text pointer
-and the app falls back to the weaker v1 model. Check `GET /api/health`.
+Important model setup:
+- The supplied ZIP does not include `cv-module/models/hand_landmarker.task`; run the download script above once while online. Without this asset, live hand recognition cannot initialise.
+- The supplied ZIP contains a Git LFS pointer (not the trained binary) at `cv-module/models/v2/word_v2_model.joblib`. The app should fall back to the v1 word model. If you have the original Git repository and Git LFS access, run `git lfs install && git lfs pull` from the repository root to retrieve the v2 word model.
+- Always check `GET /api/health` and confirm `hand_landmarker.loaded` is `true` before testing webcam recognition.
 
 Tests: `pip install -r requirements-dev.txt && python -m pytest tests -v`
 (`test_cv.py` and `test_api.py` need TensorFlow and the model files; NLP and security tests do not).

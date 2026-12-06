@@ -28,6 +28,12 @@ flowchart LR
 - **Models are versioned** (v1 kept untouched, v2 beside it) and can be hot-reloaded after retraining from the dashboard.
 - **Local only.** The API binds to `127.0.0.1` and enforces a CORS allow-list (`pipeline/app.py`).
 
+## Scope notes
+
+- The current extractor uses MediaPipe HandLandmarker and hand landmarks; face and full-body pose landmarks from MediaPipe Holistic are not implemented in this build.
+- The browser speech-recognition path listens to audio available to the local microphone. It is not direct remote-participant WebRTC track capture.
+- CORS restricts browser origins but does not authenticate arbitrary local processes. Keep the backend bound to loopback and do not expose it on a public network.
+
 ## Known weak points
 
 Single-frame word classifier, hands only, tiny single-signer custom dataset, 4-6 frames per second over HTTP.

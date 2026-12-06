@@ -7,6 +7,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -23,6 +24,10 @@ from shared.config import (
 )
 from shared.vocab_loader import normalize_cv_label_to_glosses
 from .features_v2 import build_sequence_v2_features, normalize_word_v2_126
+from .multimodal_features import (
+    build_multimodal_sequence_features,
+    normalize_multimodal_frame,
+)
 from .landmarks import decode_base64_image
 from .model_loader import ModelRegistry
 
@@ -43,6 +48,9 @@ class SessionBuffer:
     gloss_sequence: list[str] = field(default_factory=list)
     last_completed_glosses: list[str] = field(default_factory=list)
     sentence_frames: deque[np.ndarray] = field(
+        default_factory=lambda: deque(maxlen=SEQUENCE_LENGTH)
+    )
+    multimodal_sentence_frames: deque[np.ndarray] = field(
         default_factory=lambda: deque(maxlen=SEQUENCE_LENGTH)
     )
 
@@ -68,6 +76,7 @@ class SignPredictor:
         oscillation_suppression_seconds: float | None = None,
     ) -> None:
         self.registry = registry
+        self.multimodal_extractor = None
         self._sessions: dict[str, SessionBuffer] = {}
         self._lock = threading.Lock()
         self._inactivity_timeout = (
@@ -135,7 +144,7 @@ class SignPredictor:
             return list(self._get_session(session_id).gloss_sequence)
 
     def _resolve_model_version(self, mode: str, requested: str | None) -> str:
-        if requested in ("v1", "v2"):
+        if requested in ("v1", "v2", "multimodal"):
             return requested
         if mode == "word" and self.registry.word_v2_model is not None:
             return "v2"
@@ -173,7 +182,9 @@ class SignPredictor:
         confidence_threshold: float | None = None,
     ) -> dict[str, Any]:
         """Run MediaPipe hand detection and model prediction on a BGR frame."""
-        if self.registry.landmark_extractor is None:
+        resolved_version = self._resolve_model_version(mode, model_version)
+
+        if resolved_version != "multimodal" and self.registry.landmark_extractor is None:
             raise RuntimeError(
                 self.registry.errors.get(
                     "hand_landmarker", "MediaPipe HandLandmarker is not initialized."
@@ -183,8 +194,23 @@ class SignPredictor:
         if reset_sequence:
             self.reset_session(session_id)
 
-        extraction = self.registry.landmark_extractor.extract_from_bgr(frame_bgr)
-        resolved_version = self._resolve_model_version(mode, model_version)
+        if resolved_version == "multimodal":
+            if self.multimodal_extractor is None:
+                raise RuntimeError("Multimodal landmark extractor is not initialized.")
+            multimodal = self.multimodal_extractor.extract_from_bgr(frame_bgr)
+            extraction = SimpleNamespace(
+                hand_detected=multimodal.hand_detected,
+                num_hands=multimodal.num_hands,
+                landmarks_norm=[],
+                word_features=multimodal.features,
+                sentence_features=multimodal.features,
+                face_detected=multimodal.face_detected,
+                pose_detected=multimodal.pose_detected,
+                face_landmarks_norm=multimodal.face_landmarks_norm,
+                pose_landmarks_norm=multimodal.pose_landmarks_norm,
+            )
+        else:
+            extraction = self.registry.landmark_extractor.extract_from_bgr(frame_bgr)
 
         if mode == "sentence":
             return self._predict_sentence(
@@ -203,7 +229,21 @@ class SignPredictor:
         model_version: str,
         confidence_threshold: float | None,
     ) -> dict[str, Any]:
-        if model_version == "v2":
+        if model_version == "multimodal":
+            model = self.registry.word_multimodal_model
+            if model is None:
+                raise RuntimeError(
+                    self.registry.errors.get(
+                        "word_multimodal", "Multimodal word model is not loaded."
+                    )
+                )
+            classes = list(self.registry.word_multimodal_metadata.get("classes") or [])
+            threshold = (
+                float(confidence_threshold)
+                if confidence_threshold is not None
+                else WORD_V2_CONFIDENCE_THRESHOLD
+            )
+        elif model_version == "v2":
             model = self.registry.word_v2_model
             if model is None:
                 raise RuntimeError(
@@ -259,6 +299,8 @@ class SignPredictor:
                     "hand_detected": hand_detected,
                     "num_hands": num_hands,
                     "landmarks_pixel": landmarks_pixel,
+                    "face_landmarks_norm": getattr(extraction, "face_landmarks_norm", []),
+                    "pose_landmarks_norm": getattr(extraction, "pose_landmarks_norm", []),
                     "raw_label": raw_label,
                     "gloss": gloss,
                     "confidence": confidence,
@@ -288,13 +330,17 @@ class SignPredictor:
                     is_duplicate=False,
                     sequence_progress={"current": 1, "required": 1},
                     message=(
-                        "Pause boundary reached — previous sentence completed. Show your hand for the next sentence."
+                        "Pause boundary reached â€” previous sentence completed. Show your hand for the next sentence."
                         if sentence_boundary
                         else "No hand detected. Please show your hand clearly in the frame."
                     ),
                 )
 
-            if model_version == "v2":
+            if model_version == "multimodal":
+                feat = normalize_multimodal_frame(
+                    extraction.word_features
+                ).reshape(1, -1)
+            elif model_version == "v2":
                 feat = normalize_word_v2_126(extraction.sentence_features).reshape(1, -1)
             else:
                 feat = extraction.word_features.reshape(1, -1)
@@ -415,7 +461,16 @@ class SignPredictor:
         model_version: str,
         confidence_threshold: float | None,
     ) -> dict[str, Any]:
-        if model_version == "v2":
+        if model_version == "multimodal":
+            model = self.registry.sentence_multimodal_model
+            if model is None:
+                raise RuntimeError(
+                    self.registry.errors.get(
+                        "sentence_multimodal", "Multimodal sentence model is not loaded."
+                    )
+                )
+            classes = self.registry.sentence_multimodal_metadata.get("classes", [])
+        elif model_version == "v2":
             model = self.registry.sentence_v2_model
             if model is None:
                 raise RuntimeError(
@@ -439,10 +494,15 @@ class SignPredictor:
         with self._lock:
             session = self._get_session(session_id)
 
-            if extraction.hand_detected or len(session.sentence_frames) > 0:
-                session.sentence_frames.append(extraction.sentence_features)
+            frame_buffer = (
+                session.multimodal_sentence_frames
+                if model_version == "multimodal"
+                else session.sentence_frames
+            )
+            if extraction.hand_detected or len(frame_buffer) > 0:
+                frame_buffer.append(extraction.sentence_features)
 
-            buf_len = len(session.sentence_frames)
+            buf_len = len(frame_buffer)
             if buf_len < SEQUENCE_LENGTH:
                 return {
                     "success": True,
@@ -467,8 +527,8 @@ class SignPredictor:
                     ),
                 }
 
-            seq_arr = np.array(session.sentence_frames, dtype=np.float32)
-            session.sentence_frames.clear()
+            seq_arr = np.array(frame_buffer, dtype=np.float32)
+            frame_buffer.clear()
 
             if not np.any(seq_arr != 0):
                 return {
@@ -490,7 +550,11 @@ class SignPredictor:
                     "message": "No hand motion detected in sequence.",
                 }
 
-            if model_version == "v2":
+            if model_version == "multimodal":
+                model_input = build_multimodal_sequence_features(
+                    seq_arr
+                ).reshape(1, SEQUENCE_LENGTH, -1)
+            elif model_version == "v2":
                 model_input = build_sequence_v2_features(seq_arr).reshape(1, SEQUENCE_LENGTH, -1)
             else:
                 model_input = seq_arr.reshape(1, SEQUENCE_LENGTH, -1)

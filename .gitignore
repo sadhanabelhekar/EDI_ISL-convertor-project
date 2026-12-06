@@ -21,3 +21,7 @@ node_modules/
 # Secrets and personal data
 .env
 pipeline/translation_history.json
+
+# Temporary backup files
+*.backup
+*.bak

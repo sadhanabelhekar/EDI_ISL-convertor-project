@@ -1,0 +1,10 @@
+{
+  "word": {
+    "status": "not_trained",
+    "reason": "No multimodal word recordings directory exists."
+  },
+  "sentence": {
+    "status": "not_trained",
+    "reason": "No multimodal sentence recordings directory exists."
+  }
+}

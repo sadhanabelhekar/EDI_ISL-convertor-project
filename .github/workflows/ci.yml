@@ -14,7 +14,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install light dependencies (no TensorFlow needed for these tests)
-        run: pip install flask flask-cors numpy pandas scikit-learn joblib opencv-python-headless mediapipe pytest ruff
+        run: pip install flask flask-cors pytest ruff
       - name: Lint
         run: ruff check pipeline shared nlp-module cv-module/evaluate_signer_independent.py tests --select E9,F63,F7,F82
       - name: NLP and security tests

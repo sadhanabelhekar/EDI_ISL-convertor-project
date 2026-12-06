@@ -64,28 +64,56 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
     sentenceRef.current = sentence;
   }, [sentence]);
 
+
   const v2WordReady = Boolean(backendStatus?.models?.word_v2?.loaded);
   const v2SentReady = Boolean(backendStatus?.models?.sentence_v2?.loaded);
 
+  const multimodalWordReady = Boolean(
+    backendStatus?.models?.word_multimodal?.loaded
+  );
+  const multimodalSentReady = Boolean(
+    backendStatus?.models?.sentence_multimodal?.loaded
+  );
+
+  const effectiveActiveVersion =
+    modelVersion === "multimodal"
+      ? mode === "word"
+        ? multimodalWordReady
+          ? "multimodal"
+          : v2WordReady
+          ? "v2"
+          : "v1"
+        : multimodalSentReady
+        ? "multimodal"
+        : v2SentReady
+        ? "v2"
+        : "v1"
+      : modelVersion === "v2"
+      ? mode === "word"
+        ? v2WordReady
+          ? "v2"
+          : "v1"
+        : v2SentReady
+        ? "v2"
+        : "v1"
+      : "v1";
+
   const activeWordClasses =
-    modelVersion === "v2" && v2WordReady
+    effectiveActiveVersion === "multimodal"
+      ? backendStatus?.models?.word_multimodal?.classes || []
+      : effectiveActiveVersion === "v2"
       ? backendStatus?.models?.word_v2?.classes || []
       : backendStatus?.models?.word_rf?.classes || [];
 
   const activeSentenceClasses =
-    modelVersion === "v2" && v2SentReady
+    effectiveActiveVersion === "multimodal"
+      ? backendStatus?.models?.sentence_multimodal?.classes || []
+      : effectiveActiveVersion === "v2"
       ? backendStatus?.models?.sentence_v2?.classes || []
       : backendStatus?.models?.sentence_lstm?.classes || [];
 
   const backendOnline = backendStatus?.status === "ok";
-  const effectiveActiveVersion =
-    mode === "word"
-      ? modelVersion === "v2" && v2WordReady
-        ? "v2"
-        : "v1"
-      : modelVersion === "v2" && v2SentReady
-      ? "v2"
-      : "v1";
+
 
   const clearOverlay = useCallback(() => {
     const canvas = overlayCanvasRef.current;
@@ -94,38 +122,96 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
     ctx?.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
 
-  const drawLandmarks = useCallback((landmarksPixel) => {
-    const canvas = overlayCanvasRef.current;
-    const video = videoRef.current;
-    if (!canvas || !video) return;
 
-    if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
+const drawLandmarks = useCallback((
+  landmarksPixel,
+  faceLandmarks = [],
+  poseLandmarks = []
+) => {
+  const canvas = overlayCanvasRef.current;
+  const video = videoRef.current;
+
+  if (!canvas || !video) return;
+
+  if (
+    canvas.width !== video.videoWidth ||
+    canvas.height !== video.videoHeight
+  ) {
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+  }
+
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const drawConnections = (points, connections, color, lineWidth = 2) => {
+    if (!points?.length) return;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+
+    for (const [start, end] of connections) {
+      if (!points[start] || !points[end]) continue;
+
+      ctx.beginPath();
+      ctx.moveTo(points[start][0] * w, points[start][1] * h);
+      ctx.lineTo(points[end][0] * w, points[end][1] * h);
+      ctx.stroke();
     }
+  };
 
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!landmarksPixel || landmarksPixel.length === 0) return;
+  const drawPoints = (points, color, radius = 2) => {
+    if (!points?.length) return;
 
-    for (const hand of landmarksPixel) {
-      ctx.strokeStyle = "#14B8A6";
-      ctx.lineWidth = 2.2;
-      for (const [start, end] of HAND_CONNECTIONS) {
-        if (!hand[start] || !hand[end]) continue;
-        ctx.beginPath();
-        ctx.moveTo(hand[start][0] * canvas.width, hand[start][1] * canvas.height);
-        ctx.lineTo(hand[end][0] * canvas.width, hand[end][1] * canvas.height);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "#5EEAD4";
-      for (const [nx, ny] of hand) {
-        ctx.beginPath();
-        ctx.arc(nx * canvas.width, ny * canvas.height, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    ctx.fillStyle = color;
+
+    for (const point of points) {
+      if (!point) continue;
+
+      ctx.beginPath();
+      ctx.arc(point[0] * w, point[1] * h, radius, 0, Math.PI * 2);
+      ctx.fill();
     }
-  }, []);
+  };
+
+  // Hand tracking (existing connections preserved).
+  for (const hand of landmarksPixel || []) {
+    drawConnections(hand, HAND_CONNECTIONS, "#14B8A6", 2.2);
+    drawPoints(hand, "#5EEAD4", 4);
+  }
+
+  // Face: selected eyebrow, eye, nose and mouth connections.
+  const FACE_CONNECTIONS = [
+    [70, 105], [105, 107],
+    [336, 334], [334, 300],
+    [33, 159], [159, 133], [133, 145], [145, 33],
+    [362, 386], [386, 263], [263, 374], [374, 362],
+    [61, 78], [78, 13], [13, 308],
+    [308, 291], [291, 14], [14, 61],
+    [168, 1], [1, 13], [1, 14],
+  ];
+
+  drawConnections(faceLandmarks, FACE_CONNECTIONS, "#F59E0B", 1.5);
+  drawPoints(faceLandmarks, "#FCD34D", 1.4);
+
+  // Upper-body pose skeleton.
+  const POSE_CONNECTIONS = [
+    [11, 12],
+    [11, 13], [13, 15],
+    [12, 14], [14, 16],
+    [11, 23], [12, 24],
+    [23, 24],
+    [23, 25], [25, 27],
+    [24, 26], [26, 28],
+  ];
+
+  drawConnections(poseLandmarks, POSE_CONNECTIONS, "#60A5FA", 2.5);
+  drawPoints(poseLandmarks, "#93C5FD", 3);
+}, []);
+
 
   const stopCamera = useCallback(async () => {
     if (intervalRef.current) {
@@ -204,14 +290,7 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
 
     inFlightRef.current = true;
     try {
-      const effectiveVersion =
-        mode === "word"
-          ? modelVersion === "v2" && v2WordReady
-            ? "v2"
-            : "v1"
-          : modelVersion === "v2" && v2SentReady
-          ? "v2"
-          : "v1";
+      const effectiveVersion = effectiveActiveVersion;
 
       const res = await api.predictFrame({
         image: dataUrl,
@@ -228,8 +307,16 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
       setTopPredictions(res.top_predictions || []);
       setStatusMessage(res.message || "");
 
-      if (res.hand_detected) {
-        drawLandmarks(res.landmarks_pixel);
+      if (
+  res.hand_detected ||
+  res.face_landmarks_norm?.length ||
+  res.pose_landmarks_norm?.length
+) {
+        drawLandmarks(
+         res.landmarks_pixel,
+         res.face_landmarks_norm,
+         res.pose_landmarks_norm
+         );
       } else {
         clearOverlay();
       }
@@ -539,6 +626,25 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
             aria-label="Model Version"
             className="flex items-center gap-1 rounded-xl border border-[#2E415E] bg-[#1D2A3D] p-1"
           >
+
+            <button
+              type="button"
+              disabled={
+                mode === "word"
+                  ? !multimodalWordReady
+                  : !multimodalSentReady
+              }
+              onClick={() => setModelVersion("multimodal")}
+              aria-pressed={effectiveActiveVersion === "multimodal"}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                effectiveActiveVersion === "multimodal"
+                  ? "bg-[#14B8A6] text-[#101827]"
+                  : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#F8FAFC] disabled:opacity-40"
+              }`}
+            >
+              Multimodal
+            </button>
+
             <button
               type="button"
               disabled={!v2WordReady && !v2SentReady}
