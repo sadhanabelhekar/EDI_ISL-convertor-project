@@ -201,7 +201,7 @@ class SignPredictor:
             extraction = SimpleNamespace(
                 hand_detected=multimodal.hand_detected,
                 num_hands=multimodal.num_hands,
-                landmarks_norm=[],
+                landmarks_norm=multimodal.hand_landmarks_norm,
                 word_features=multimodal.features,
                 sentence_features=multimodal.features,
                 face_detected=multimodal.face_detected,
@@ -511,6 +511,8 @@ class SignPredictor:
                     "hand_detected": extraction.hand_detected,
                     "num_hands": extraction.num_hands,
                     "landmarks_pixel": extraction.landmarks_norm,
+                    "face_landmarks_norm": getattr(extraction, "face_landmarks_norm", []),
+                    "pose_landmarks_norm": getattr(extraction, "pose_landmarks_norm", []),
                     "raw_label": None,
                     "gloss": None,
                     "confidence": 0.0,
@@ -538,6 +540,8 @@ class SignPredictor:
                     "hand_detected": False,
                     "num_hands": 0,
                     "landmarks_pixel": [],
+                    "face_landmarks_norm": getattr(extraction, "face_landmarks_norm", []),
+                    "pose_landmarks_norm": getattr(extraction, "pose_landmarks_norm", []),
                     "raw_label": None,
                     "gloss": None,
                     "confidence": 0.0,
@@ -575,6 +579,8 @@ class SignPredictor:
                 "hand_detected": extraction.hand_detected,
                 "num_hands": extraction.num_hands,
                 "landmarks_pixel": extraction.landmarks_norm,
+                "face_landmarks_norm": getattr(extraction, "face_landmarks_norm", []),
+                "pose_landmarks_norm": getattr(extraction, "pose_landmarks_norm", []),
                 "raw_label": predicted_sentence,
                 "gloss": predicted_sentence,
                 "confidence": round(confidence, 4),
@@ -590,3 +596,4 @@ class SignPredictor:
                     else f"Low confidence ({confidence * 100:.0f}%). Try signing again."
                 ),
             }
+
