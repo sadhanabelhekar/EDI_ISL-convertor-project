@@ -25,3 +25,7 @@ pipeline/translation_history.json
 # Temporary backup files
 *.backup
 *.bak
+
+# SignBridge generated and locally downloaded data
+/data/multimodal_recordings/
+/data/isl_dictionary_raw/
