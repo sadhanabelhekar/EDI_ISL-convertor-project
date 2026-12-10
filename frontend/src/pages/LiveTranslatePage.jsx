@@ -14,15 +14,11 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
-
-const HAND_CONNECTIONS = [
-  [0, 1], [1, 2], [2, 3], [3, 4],
-  [0, 5], [5, 6], [6, 7], [7, 8],
-  [0, 9], [9, 10], [10, 11], [11, 12],
-  [0, 13], [13, 14], [14, 15], [15, 16],
-  [0, 17], [17, 18], [18, 19], [19, 20],
-  [5, 9], [9, 13], [13, 17],
-];
+import {
+  captureVideoFrameDataUrl,
+  drawMultimodalLandmarks,
+  isMultimodalUnavailableError,
+} from "../utils/landmarkOverlay";
 
 const SESSION_ID = "web_dashboard";
 
@@ -33,6 +29,11 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
   const streamRef = useRef(null);
   const intervalRef = useRef(null);
   const inFlightRef = useRef(false);
+  const cameraActiveRef = useRef(false);
+  const multimodalInFlightRef = useRef(false);
+  const multimodalAvailableRef = useRef(true);
+  const lastMultimodalAtRef = useRef(0);
+  const overlayStateRef = useRef({ hands: [], face: [], pose: [] });
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState("");
@@ -41,6 +42,9 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
   const [modelVersion, setModelVersion] = useState("v2");
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.3);
   const [handDetected, setHandDetected] = useState(false);
+  const [faceDetected, setFaceDetected] = useState(false);
+  const [poseDetected, setPoseDetected] = useState(false);
+  const [multimodalNotice, setMultimodalNotice] = useState("");
   const [numHands, setNumHands] = useState(0);
   const [currentWord, setCurrentWord] = useState("");
   const [confidence, setConfidence] = useState(0);
@@ -122,98 +126,80 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
     ctx?.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
 
-
-const drawLandmarks = useCallback((
-  landmarksPixel,
-  faceLandmarks = [],
-  poseLandmarks = []
-) => {
-  const canvas = overlayCanvasRef.current;
-  const video = videoRef.current;
-
-  if (!canvas || !video) return;
-
-  if (
-    canvas.width !== video.videoWidth ||
-    canvas.height !== video.videoHeight
-  ) {
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-  }
-
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
-
-  ctx.clearRect(0, 0, w, h);
-
-  const drawConnections = (points, connections, color, lineWidth = 2) => {
-    if (!points?.length) return;
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-
-    for (const [start, end] of connections) {
-      if (!points[start] || !points[end]) continue;
-
-      ctx.beginPath();
-      ctx.moveTo(points[start][0] * w, points[start][1] * h);
-      ctx.lineTo(points[end][0] * w, points[end][1] * h);
-      ctx.stroke();
+  const renderOverlay = useCallback(() => {
+    if (!cameraActiveRef.current) return;
+    const { hands, face, pose } = overlayStateRef.current;
+    if (hands.length > 0 || face.length > 0 || pose.length > 0) {
+      drawMultimodalLandmarks(overlayCanvasRef.current, videoRef.current, {
+        hands,
+        face,
+        pose,
+      });
+    } else {
+      clearOverlay();
     }
-  };
+  }, [clearOverlay]);
 
-  const drawPoints = (points, color, radius = 2) => {
-    if (!points?.length) return;
+  const triggerMultimodalPreview = useCallback(
+    (frameDataUrl) => {
+      if (
+        !frameDataUrl ||
+        !cameraActiveRef.current ||
+        !multimodalAvailableRef.current ||
+        multimodalInFlightRef.current
+      ) {
+        return;
+      }
+      const now = performance.now();
+      if (now - lastMultimodalAtRef.current < 320) {
+        return;
+      }
 
-    ctx.fillStyle = color;
+      lastMultimodalAtRef.current = now;
+      multimodalInFlightRef.current = true;
 
-    for (const point of points) {
-      if (!point) continue;
-
-      ctx.beginPath();
-      ctx.arc(point[0] * w, point[1] * h, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  };
-
-  // Hand tracking (existing connections preserved).
-  for (const hand of landmarksPixel || []) {
-    drawConnections(hand, HAND_CONNECTIONS, "#14B8A6", 2.2);
-    drawPoints(hand, "#5EEAD4", 4);
-  }
-
-  // Face: selected eyebrow, eye, nose and mouth connections.
-  const FACE_CONNECTIONS = [
-    [70, 105], [105, 107],
-    [336, 334], [334, 300],
-    [33, 159], [159, 133], [133, 145], [145, 33],
-    [362, 386], [386, 263], [263, 374], [374, 362],
-    [61, 78], [78, 13], [13, 308],
-    [308, 291], [291, 14], [14, 61],
-    [168, 1], [1, 13], [1, 14],
-  ];
-
-  drawConnections(faceLandmarks, FACE_CONNECTIONS, "#F59E0B", 1.5);
-  drawPoints(faceLandmarks, "#FCD34D", 1.4);
-
-  // Upper-body pose skeleton.
-  const POSE_CONNECTIONS = [
-    [11, 12],
-    [11, 13], [13, 15],
-    [12, 14], [14, 16],
-    [11, 23], [12, 24],
-    [23, 24],
-    [23, 25], [25, 27],
-    [24, 26], [26, 28],
-  ];
-
-  drawConnections(poseLandmarks, POSE_CONNECTIONS, "#60A5FA", 2.5);
-  drawPoints(poseLandmarks, "#93C5FD", 3);
-}, []);
-
+      api
+        .previewMultimodalLandmarks(frameDataUrl)
+        .then((mm) => {
+          if (!cameraActiveRef.current) return;
+          setFaceDetected(Boolean(mm.face_detected));
+          setPoseDetected(Boolean(mm.pose_detected));
+          setMultimodalNotice("");
+          overlayStateRef.current.face = mm.face_detected
+            ? mm.face_landmarks_norm || []
+            : [];
+          overlayStateRef.current.pose = mm.pose_detected
+            ? mm.pose_landmarks_norm || []
+            : [];
+          if (!overlayStateRef.current.hands.length && mm.hand_detected) {
+            overlayStateRef.current.hands = mm.landmarks_pixel || [];
+          }
+          renderOverlay();
+        })
+        .catch((err) => {
+          if (!cameraActiveRef.current) return;
+          if (isMultimodalUnavailableError(err)) {
+            multimodalAvailableRef.current = false;
+            overlayStateRef.current.face = [];
+            overlayStateRef.current.pose = [];
+            setFaceDetected(false);
+            setPoseDetected(false);
+            setMultimodalNotice(
+              "Face & upper-body tracking unavailable (models missing); hand recognition remains active."
+            );
+            renderOverlay();
+          }
+        })
+        .finally(() => {
+          multimodalInFlightRef.current = false;
+        });
+    },
+    [renderOverlay]
+  );
 
   const stopCamera = useCallback(async () => {
+    cameraActiveRef.current = false;
+    multimodalInFlightRef.current = false;
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -225,9 +211,13 @@ const drawLandmarks = useCallback((
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    overlayStateRef.current = { hands: [], face: [], pose: [] };
     clearOverlay();
     setCameraActive(false);
     setHandDetected(false);
+    setFaceDetected(false);
+    setPoseDetected(false);
+    setMultimodalNotice("");
     setNumHands(0);
     setTopPredictions([]);
     setStatusMessage("Camera stopped.");
@@ -236,6 +226,7 @@ const drawLandmarks = useCallback((
 
   useEffect(() => {
     return () => {
+      cameraActiveRef.current = false;
       if (intervalRef.current) clearInterval(intervalRef.current);
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
@@ -272,26 +263,17 @@ const drawLandmarks = useCallback((
   );
 
   const captureAndPredict = useCallback(async () => {
-    const video = videoRef.current;
-    if (!video || video.readyState < 2 || video.videoWidth === 0 || inFlightRef.current) return;
+    if (!cameraActiveRef.current || inFlightRef.current) return;
+    const dataUrl = captureVideoFrameDataUrl(videoRef.current, captureCanvasRef, 480, 0.78);
+    if (!dataUrl) return;
 
-    if (!captureCanvasRef.current) {
-      captureCanvasRef.current = document.createElement("canvas");
+    const effectiveVersion = effectiveActiveVersion;
+    if (effectiveVersion !== "multimodal") {
+      triggerMultimodalPreview(dataUrl);
     }
-    const canvas = captureCanvasRef.current;
-    const targetW = 480;
-    const scale = targetW / (video.videoWidth || 480);
-    canvas.width = targetW;
-    canvas.height = Math.round((video.videoHeight || 360) * scale);
-
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
 
     inFlightRef.current = true;
     try {
-      const effectiveVersion = effectiveActiveVersion;
-
       const res = await api.predictFrame({
         image: dataUrl,
         mode,
@@ -300,6 +282,8 @@ const drawLandmarks = useCallback((
         confidence_threshold: confidenceThreshold,
       });
 
+      if (!cameraActiveRef.current) return;
+
       setApiError("");
       setHandDetected(Boolean(res.hand_detected));
       setNumHands(res.num_hands || 0);
@@ -307,19 +291,16 @@ const drawLandmarks = useCallback((
       setTopPredictions(res.top_predictions || []);
       setStatusMessage(res.message || "");
 
-      if (
-  res.hand_detected ||
-  res.face_landmarks_norm?.length ||
-  res.pose_landmarks_norm?.length
-) {
-        drawLandmarks(
-         res.landmarks_pixel,
-         res.face_landmarks_norm,
-         res.pose_landmarks_norm
-         );
-      } else {
-        clearOverlay();
+      overlayStateRef.current.hands = res.hand_detected ? res.landmarks_pixel || [] : [];
+      if (effectiveVersion === "multimodal") {
+        const hasFace = Boolean(res.face_landmarks_norm?.length);
+        const hasPose = Boolean(res.pose_landmarks_norm?.length);
+        setFaceDetected(hasFace);
+        setPoseDetected(hasPose);
+        overlayStateRef.current.face = res.face_landmarks_norm || [];
+        overlayStateRef.current.pose = res.pose_landmarks_norm || [];
       }
+      renderOverlay();
 
       if (res.gloss) {
         setCurrentWord(res.gloss);
@@ -401,19 +382,18 @@ const drawLandmarks = useCallback((
       inFlightRef.current = false;
     }
   }, [
-    clearOverlay,
     confidenceThreshold,
-    drawLandmarks,
+    effectiveActiveVersion,
     mode,
-    modelVersion,
+    renderOverlay,
     translateSequence,
-    v2SentReady,
-    v2WordReady,
+    triggerMultimodalPreview,
   ]);
 
   const startCamera = async () => {
     setCameraError("");
     setApiError("");
+    setMultimodalNotice("");
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError("Webcam API is unavailable in this browser context.");
@@ -430,12 +410,13 @@ const drawLandmarks = useCallback((
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+      cameraActiveRef.current = true;
+      multimodalAvailableRef.current = true;
+      lastMultimodalAtRef.current = 0;
+      overlayStateRef.current = { hands: [], face: [], pose: [] };
       setCameraActive(true);
       setStatusMessage("Webcam active. Show an ISL sign clearly to begin.");
       setTranslationStatus("Waiting for Hand");
-
-      const pollMs = mode === "sentence" ? 150 : 250;
-      intervalRef.current = setInterval(captureAndPredict, pollMs);
     } catch (err) {
       if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
         setCameraError(
@@ -453,6 +434,7 @@ const drawLandmarks = useCallback((
     if (!cameraActive) return;
     if (intervalRef.current) clearInterval(intervalRef.current);
     const pollMs = mode === "sentence" ? 150 : 250;
+    captureAndPredict();
     intervalRef.current = setInterval(captureAndPredict, pollMs);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
@@ -733,17 +715,53 @@ const drawLandmarks = useCallback((
               </span>
             </div>
 
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                handDetected
-                  ? "border-[#14B8A6]/45 bg-[#14B8A6]/15 text-[#5EEAD4]"
-                  : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
-              }`}
-            >
-              <Hand className="h-3.5 w-3.5" aria-hidden="true" />
-              {handDetected ? `Hand Detected (${numHands})` : "No Hand Detected"}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  handDetected
+                    ? "border-[#14B8A6]/45 bg-[#14B8A6]/15 text-[#5EEAD4]"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <Hand className="h-3.5 w-3.5" aria-hidden="true" />
+                {handDetected ? `Hands (${numHands})` : "No Hand"}
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  faceDetected
+                    ? "border-amber-400/45 bg-amber-500/15 text-amber-200"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${faceDetected ? "bg-amber-400" : "bg-[#475569]"}`}
+                  aria-hidden="true"
+                />
+                {faceDetected ? "Face" : "No Face"}
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  poseDetected
+                    ? "border-sky-400/45 bg-sky-500/15 text-sky-200"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${poseDetected ? "bg-sky-400" : "bg-[#475569]"}`}
+                  aria-hidden="true"
+                />
+                {poseDetected ? "Upper Body" : "No Body"}
+              </span>
+            </div>
           </div>
+
+          {multimodalNotice && (
+            <p role="status" className="text-xs text-amber-300/90">
+              {multimodalNotice}
+            </p>
+          )}
 
           <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#2E415E] bg-[#101827]">
             <video

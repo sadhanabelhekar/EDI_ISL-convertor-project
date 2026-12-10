@@ -13,15 +13,11 @@ import {
   Video,
 } from "lucide-react";
 import { api } from "../api";
-
-const HAND_CONNECTIONS = [
-  [0, 1], [1, 2], [2, 3], [3, 4],
-  [0, 5], [5, 6], [6, 7], [7, 8],
-  [0, 9], [9, 10], [10, 11], [11, 12],
-  [0, 13], [13, 14], [14, 15], [15, 16],
-  [0, 17], [17, 18], [18, 19], [19, 20],
-  [5, 9], [9, 13], [13, 17],
-];
+import {
+  captureVideoFrameDataUrl,
+  drawMultimodalLandmarks,
+  isMultimodalUnavailableError,
+} from "../utils/landmarkOverlay";
 
 export default function CollectDataPage({
   backendStatus,
@@ -34,6 +30,8 @@ export default function CollectDataPage({
   const streamRef = useRef(null);
   const handCheckTimerRef = useRef(null);
   const handCheckInFlightRef = useRef(false);
+  const cameraActiveRef = useRef(false);
+  const multimodalAvailableRef = useRef(true);
 
   const [cameraActive, setCameraActive] = useState(false);
   const [kind, setKind] = useState("word");
@@ -52,6 +50,9 @@ export default function CollectDataPage({
   const [signer, setSigner] = useState("signer_1");
 
   const [handDetected, setHandDetected] = useState(false);
+  const [faceDetected, setFaceDetected] = useState(false);
+  const [poseDetected, setPoseDetected] = useState(false);
+  const [previewNote, setPreviewNote] = useState("");
   const [numHands, setNumHands] = useState(0);
   const [countdown, setCountdown] = useState(0);
   const [recording, setRecording] = useState(false);
@@ -110,6 +111,7 @@ export default function CollectDataPage({
 
   useEffect(() => {
     return () => {
+      cameraActiveRef.current = false;
       if (handCheckTimerRef.current) {
         clearInterval(handCheckTimerRef.current);
       }
@@ -132,131 +134,13 @@ export default function CollectDataPage({
     );
   }, []);
 
-
-const drawLandmarks = useCallback((
-  landmarksPixel,
-  faceLandmarks = [],
-  poseLandmarks = []
-) => {
-  const canvas = overlayCanvasRef.current;
-  const video = videoRef.current;
-
-  if (!canvas || !video) return;
-
-  if (
-    canvas.width !== video.videoWidth ||
-    canvas.height !== video.videoHeight
-  ) {
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-  }
-
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
-
-  ctx.clearRect(0, 0, w, h);
-
-  const drawConnections = (points, connections, color, lineWidth = 2) => {
-    if (!points?.length) return;
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-
-    for (const [start, end] of connections) {
-      if (!points[start] || !points[end]) continue;
-
-      ctx.beginPath();
-      ctx.moveTo(points[start][0] * w, points[start][1] * h);
-      ctx.lineTo(points[end][0] * w, points[end][1] * h);
-      ctx.stroke();
-    }
-  };
-
-  const drawPoints = (points, color, radius = 2) => {
-    if (!points?.length) return;
-
-    ctx.fillStyle = color;
-
-    for (const point of points) {
-      if (!point) continue;
-
-      ctx.beginPath();
-      ctx.arc(point[0] * w, point[1] * h, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  };
-
-  // Hand tracking (existing connections preserved).
-  for (const hand of landmarksPixel || []) {
-    drawConnections(hand, HAND_CONNECTIONS, "#14B8A6", 2.2);
-    drawPoints(hand, "#5EEAD4", 4);
-  }
-
-  // Face: selected eyebrow, eye, nose and mouth connections.
-  const FACE_CONNECTIONS = [
-    [70, 105], [105, 107],
-    [336, 334], [334, 300],
-    [33, 159], [159, 133], [133, 145], [145, 33],
-    [362, 386], [386, 263], [263, 374], [374, 362],
-    [61, 78], [78, 13], [13, 308],
-    [308, 291], [291, 14], [14, 61],
-    [168, 1], [1, 13], [1, 14],
-  ];
-
-  drawConnections(faceLandmarks, FACE_CONNECTIONS, "#F59E0B", 1.5);
-  drawPoints(faceLandmarks, "#FCD34D", 1.4);
-
-  // Upper-body pose skeleton.
-  const POSE_CONNECTIONS = [
-    [11, 12],
-    [11, 13], [13, 15],
-    [12, 14], [14, 16],
-    [11, 23], [12, 24],
-    [23, 24],
-    [23, 25], [25, 27],
-    [24, 26], [26, 28],
-  ];
-
-  drawConnections(poseLandmarks, POSE_CONNECTIONS, "#60A5FA", 2.5);
-  drawPoints(poseLandmarks, "#93C5FD", 3);
-}, []);
-
-
-  const grabFrameDataUrl = useCallback(() => {
-    const video = videoRef.current;
-
-    if (
-      !video ||
-      video.readyState < 2 ||
-      video.videoWidth === 0
-    ) {
-      return null;
-    }
-
-    if (!captureCanvasRef.current) {
-      captureCanvasRef.current = document.createElement("canvas");
-    }
-
-    const canvas = captureCanvasRef.current;
-    canvas.width = 480;
-    canvas.height = Math.round(
-      (video.videoHeight || 360) *
-        (480 / (video.videoWidth || 480))
-    );
-
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    return canvas.toDataURL("image/jpeg", 0.82);
-  }, []);
+  const grabFrameDataUrl = useCallback(
+    () => captureVideoFrameDataUrl(videoRef.current, captureCanvasRef, 480, 0.82),
+    []
+  );
 
   const pollHandIndicator = useCallback(async () => {
-    if (
-      !cameraActive ||
-      recording ||
-      handCheckInFlightRef.current
-    ) {
+    if (!cameraActiveRef.current || handCheckInFlightRef.current) {
       return;
     }
 
@@ -266,44 +150,71 @@ const drawLandmarks = useCallback((
     handCheckInFlightRef.current = true;
 
     try {
-      const res = await api.previewMultimodalLandmarks(frame);
+      if (multimodalAvailableRef.current) {
+        try {
+          const res = await api.previewMultimodalLandmarks(frame);
+          if (!cameraActiveRef.current) return;
 
-      setHandDetected(Boolean(res.hand_detected));
-      setNumHands(res.num_hands || 0);
+          const hasHands = Boolean(res.hand_detected);
+          const hasFace = Boolean(res.face_detected || res.face_landmarks_norm?.length);
+          const hasPose = Boolean(res.pose_detected || res.pose_landmarks_norm?.length);
 
-      if (
-      res.hand_detected ||
-      res.face_landmarks_norm?.length ||
-      res.pose_landmarks_norm?.length
-     ) {
-        drawLandmarks(
-        res.landmarks_pixel,
-        res.face_landmarks_norm,
-       res.pose_landmarks_norm
-       );
+          setHandDetected(hasHands);
+          setNumHands(res.num_hands || 0);
+          setFaceDetected(hasFace);
+          setPoseDetected(hasPose);
+          setPreviewNote("");
+
+          if (hasHands || hasFace || hasPose) {
+            drawMultimodalLandmarks(overlayCanvasRef.current, videoRef.current, {
+              hands: res.landmarks_pixel || [],
+              face: res.face_landmarks_norm || [],
+              pose: res.pose_landmarks_norm || [],
+            });
+          } else {
+            clearOverlay();
+          }
+          return;
+        } catch (mmErr) {
+          if (!cameraActiveRef.current) return;
+          if (!isMultimodalUnavailableError(mmErr)) {
+            return;
+          }
+          multimodalAvailableRef.current = false;
+          setFaceDetected(false);
+          setPoseDetected(false);
+          setPreviewNote(
+            "Face & upper-body preview models unavailable; hand detection active."
+          );
+        }
+      }
+
+      const handRes = await api.checkDatasetHand(frame);
+      if (!cameraActiveRef.current) return;
+      const hasHands = Boolean(handRes.hand_detected);
+      setHandDetected(hasHands);
+      setNumHands(handRes.num_hands || 0);
+      if (hasHands && handRes.landmarks_pixel?.length) {
+        drawMultimodalLandmarks(overlayCanvasRef.current, videoRef.current, {
+          hands: handRes.landmarks_pixel,
+          face: [],
+          pose: [],
+        });
       } else {
         clearOverlay();
       }
-    } catch (error) {
-  console.error("Multimodal preview failed:", error);
-} finally {
+    } catch {
+      // Avoid flooding UI errors during transient frame polling.
+    } finally {
       handCheckInFlightRef.current = false;
     }
-  }, [
-    cameraActive,
-    recording,
-    grabFrameDataUrl,
-    drawLandmarks,
-    clearOverlay,
-  ]);
+  }, [grabFrameDataUrl, clearOverlay]);
 
   useEffect(() => {
     if (!cameraActive) return;
 
-    handCheckTimerRef.current = setInterval(
-      pollHandIndicator,
-      450
-    );
+    pollHandIndicator();
+    handCheckTimerRef.current = setInterval(pollHandIndicator, 400);
 
     return () => {
       if (handCheckTimerRef.current) {
@@ -314,6 +225,12 @@ const drawLandmarks = useCallback((
 
   const startCamera = async () => {
     setError("");
+    setPreviewNote("");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError("Webcam API is unavailable in this browser context.");
+      return;
+    }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -332,16 +249,29 @@ const drawLandmarks = useCallback((
         await videoRef.current.play();
       }
 
+      cameraActiveRef.current = true;
+      multimodalAvailableRef.current = true;
       setCameraActive(true);
       setStatusMsg(
-        "Camera active. Verify hand detection before starting capture."
+        "Camera active. Verify hand, face, and upper-body tracking before starting capture."
       );
     } catch (err) {
-      setError(`Webcam error: ${err.message}`);
+      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+        setError(
+          "Webcam permission was denied. Please allow camera access in your browser settings and try again."
+        );
+      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+        setError("No webcam device was found. Please connect a camera and try again.");
+      } else {
+        setError(`Webcam error: ${err.message}`);
+      }
     }
   };
 
   const stopCamera = () => {
+    cameraActiveRef.current = false;
+    handCheckInFlightRef.current = false;
+
     if (handCheckTimerRef.current) {
       clearInterval(handCheckTimerRef.current);
       handCheckTimerRef.current = null;
@@ -359,6 +289,9 @@ const drawLandmarks = useCallback((
     clearOverlay();
     setCameraActive(false);
     setHandDetected(false);
+    setFaceDetected(false);
+    setPoseDetected(false);
+    setPreviewNote("");
     setNumHands(0);
     setStatusMsg("Camera stopped.");
   };
@@ -791,11 +724,11 @@ const drawLandmarks = useCallback((
         {/* Left: Webcam Recorder */}
         <section className="sb-card space-y-4 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-[#F8FAFC]">
-                Webcam Capture Studio
-              </h2>
+            <h2 className="text-sm font-semibold text-[#F8FAFC]">
+              Webcam Capture Studio
+            </h2>
 
+            <div className="flex flex-wrap items-center gap-1.5">
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                   handDetected
@@ -804,12 +737,44 @@ const drawLandmarks = useCallback((
                 }`}
               >
                 <Hand className="h-3 w-3" aria-hidden="true" />
-                {handDetected
-                  ? `Hand Detected (${numHands})`
-                  : "No Hand Detected"}
+                {handDetected ? `Hands (${numHands})` : "No Hand"}
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  faceDetected
+                    ? "border-amber-400/45 bg-amber-500/15 text-amber-200"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${faceDetected ? "bg-amber-400" : "bg-[#475569]"}`}
+                  aria-hidden="true"
+                />
+                {faceDetected ? "Face" : "No Face"}
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  poseDetected
+                    ? "border-sky-400/45 bg-sky-500/15 text-sky-200"
+                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${poseDetected ? "bg-sky-400" : "bg-[#475569]"}`}
+                  aria-hidden="true"
+                />
+                {poseDetected ? "Upper Body" : "No Body"}
               </span>
             </div>
           </div>
+
+          {previewNote && (
+            <p role="status" className="text-xs text-amber-300/90">
+              {previewNote}
+            </p>
+          )}
 
           {/* Collection pipeline selector */}
           <div className="space-y-2">
