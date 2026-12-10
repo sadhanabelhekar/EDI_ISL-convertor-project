@@ -124,7 +124,11 @@ def train_word_v2() -> dict[str, Any]:
                 continue
             label = fname[:-4]
             arr = np.load(LANDMARKS_DATA_DIR / fname)
+            if arr.ndim == 1:
+                arr = arr.reshape(1, -1)
             for idx, row in enumerate(arr):
+                if not np.all(np.isfinite(row)) or not np.any(row != 0):
+                    continue
                 records_by_class.setdefault(label, []).append(
                     (normalize_word_v2_126(row), f"corpus:{label}:{idx}", False)
                 )
@@ -143,6 +147,8 @@ def train_word_v2() -> dict[str, Any]:
                     arr = arr.reshape(1, -1)
                 group_id = f"custom:{label}:{take_id}"
                 for row in arr:
+                    if not np.all(np.isfinite(row)) or not np.any(row != 0):
+                        continue
                     records_by_class.setdefault(label, []).append(
                         (normalize_word_v2_126(row), group_id, True)
                     )
@@ -234,7 +240,7 @@ def train_word_v2() -> dict[str, Any]:
 
     # Fit final deployable model on all genuine samples
     best_clf.fit(X_arr, y_arr)
-    joblib.dump(best_clf, WORD_V2_MODEL_PATH)
+    joblib.dump(best_clf, WORD_V2_MODEL_PATH, compress=3)
 
     classes = (
         list(best_clf.classes_)
@@ -244,6 +250,7 @@ def train_word_v2() -> dict[str, Any]:
 
     metadata = {
         "model_version": "v2",
+        "model_origin": "unified_64_hand_v2",
         "selected_model": best_name,
         "feature_dim": int(X_arr.shape[1]),
         "preprocessing": "canonical_word_v2_wrist_centered_palm_scale_126",
