@@ -15,18 +15,18 @@
     <style>
       :host {
         color-scheme: dark;
-        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        color: #F8FAFC;
+        font-family: "Poppins", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #F5EFE6;
       }
       * {
         box-sizing: border-box;
       }
       .sb-panel {
-        width: 364px;
-        background: #1D2A3D;
-        border: 1px solid #2E415E;
+        width: 376px;
+        background: #0E1330;
+        border: 1px solid #2B356B;
         border-radius: 14px;
-        box-shadow: 0 20px 45px rgba(2, 6, 23, 0.55);
+        box-shadow: 0 20px 45px rgba(4, 7, 24, 0.68);
         overflow: hidden;
       }
       .sb-panel.is-hidden {
@@ -37,11 +37,24 @@
         align-items: center;
         justify-content: space-between;
         padding: 10px 12px;
-        background: #141F31;
-        border-bottom: 1px solid #2E415E;
-        color: #F8FAFC;
+        background: #1B2A6B;
+        border-bottom: 1px solid #2B356B;
+        color: #F5EFE6;
         cursor: move;
         user-select: none;
+      }
+      .sb-tricolor {
+        height: 3px;
+        width: 100%;
+        background: linear-gradient(
+          90deg,
+          #E8731A 0%,
+          #E8731A 33.33%,
+          #FFFFFF 33.33%,
+          #FFFFFF 66.66%,
+          #138808 66.66%,
+          #138808 100%
+        );
       }
       .sb-title-wrap {
         display: flex;
@@ -52,44 +65,48 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 26px;
+        height: 26px;
         border-radius: 7px;
-        background: #6366F1;
-        color: #F8FAFC;
-        font-size: 11px;
-        font-weight: 700;
+        background: #FFF8EE;
+        border: 1px solid #E5DED3;
+        padding: 2px;
       }
       .sb-title {
         font-size: 13px;
         font-weight: 700;
-        color: #F8FAFC;
+        color: #FFFFFF;
+      }
+      .sb-title-hi {
+        color: #FDBA74;
+        font-weight: 600;
+        margin-left: 3px;
       }
       .sb-header-actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
       }
       .sb-icon-btn {
-        border: 1px solid #2E415E;
-        background: #1D2A3D;
-        color: #CBD5E1;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(14, 19, 48, 0.55);
+        color: #F5EFE6;
         border-radius: 6px;
-        padding: 4px 8px;
+        padding: 4px 7px;
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
       }
       .sb-icon-btn:hover {
-        background: #263750;
-        color: #F8FAFC;
+        border-color: #E8731A;
+        background: #151B45;
       }
       .sb-body {
         padding: 12px;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        background: #1D2A3D;
+        background: #0E1330;
       }
       .sb-body.is-minimized {
         display: none;
@@ -101,13 +118,13 @@
         gap: 6px;
       }
       .sb-select {
-        border: 1px solid #2E415E;
+        border: 1px solid #2B356B;
         border-radius: 8px;
         padding: 6px 8px;
         font-size: 11px;
         font-weight: 600;
-        color: #F8FAFC;
-        background: #142033;
+        color: #F5EFE6;
+        background: #151B45;
       }
       .sb-model-pill {
         display: flex;
@@ -116,16 +133,16 @@
         gap: 6px;
         font-size: 11px;
         font-weight: 600;
-        color: #5EEAD4;
-        background: rgba(20, 184, 166, 0.14);
-        border: 1px solid rgba(20, 184, 166, 0.38);
+        color: #86EFAC;
+        background: rgba(19, 136, 8, 0.2);
+        border: 1px solid rgba(34, 197, 94, 0.42);
         border-radius: 8px;
         padding: 5px 9px;
       }
       .sb-model-pill.is-fallback {
         color: #FDE68A;
-        background: rgba(245, 158, 11, 0.14);
-        border-color: rgba(245, 158, 11, 0.38);
+        background: rgba(232, 115, 26, 0.18);
+        border-color: rgba(232, 115, 26, 0.5);
       }
       .sb-status {
         font-size: 11px;
@@ -141,8 +158,8 @@
         aspect-ratio: 16 / 9;
         border-radius: 10px;
         overflow: hidden;
-        border: 1px solid #2E415E;
-        background: #101827;
+        border: 1px solid #2B356B;
+        background: #070A1E;
       }
       video {
         width: 100%;
@@ -154,24 +171,24 @@
         position: absolute;
         bottom: 6px;
         right: 6px;
-        background: rgba(16, 24, 39, 0.85);
-        border: 1px solid #2E415E;
-        color: #F8FAFC;
+        background: rgba(14, 19, 48, 0.88);
+        border: 1px solid #E8731A;
+        color: #F5EFE6;
         font-size: 10px;
-        font-weight: 600;
+        font-weight: 700;
         padding: 2px 7px;
         border-radius: 5px;
         font-family: ui-monospace, SFMono-Regular, monospace;
       }
       .sb-box {
-        border: 1px solid #2B3B54;
-        background: #142033;
+        border: 1px solid #2B356B;
+        background: #151B45;
         border-radius: 10px;
-        padding: 8px 10px;
+        padding: 9px 11px;
       }
       .sb-prev-box {
-        border: 1px solid rgba(20, 184, 166, 0.35);
-        background: #122634;
+        border: 1px solid rgba(34, 197, 94, 0.42);
+        background: rgba(19, 136, 8, 0.16);
         border-radius: 10px;
         padding: 7px 10px;
         display: none;
@@ -182,15 +199,15 @@
       .sb-prev-text {
         font-size: 12px;
         font-weight: 600;
-        color: #F8FAFC;
+        color: #F5EFE6;
       }
       .sb-label {
         font-size: 10px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #94A3B8;
-        margin-bottom: 4px;
+        color: #FDBA74;
+        margin-bottom: 5px;
       }
       .sb-glosses {
         display: flex;
@@ -198,12 +215,12 @@
         gap: 4px;
         min-height: 22px;
         font-size: 11px;
-        color: #94A3B8;
+        color: #CBD5E1;
       }
       .sb-chip {
-        background: #1D2A3D;
-        border: 1px solid rgba(20, 184, 166, 0.4);
-        color: #5EEAD4;
+        background: #1C2456;
+        border: 1px solid rgba(232, 115, 26, 0.55);
+        color: #FDE68A;
         border-radius: 5px;
         padding: 2px 6px;
         font-family: ui-monospace, SFMono-Regular, monospace;
@@ -211,11 +228,11 @@
         font-weight: 600;
       }
       .sb-sentence {
-        font-size: 16px;
-        font-weight: 600;
-        color: #F8FAFC;
-        line-height: 1.35;
-        min-height: 24px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #FFFFFF;
+        line-height: 1.4;
+        min-height: 26px;
       }
       .sb-actions {
         display: grid;
@@ -223,9 +240,9 @@
         gap: 6px;
       }
       .sb-btn {
-        border: 1px solid #2E415E;
-        background: #142033;
-        color: #F8FAFC;
+        border: 1px solid #2B356B;
+        background: #151B45;
+        color: #F5EFE6;
         border-radius: 8px;
         padding: 7px 6px;
         font-size: 11px;
@@ -233,28 +250,30 @@
         cursor: pointer;
       }
       .sb-btn:hover {
-        background: #22324B;
+        border-color: #E8731A;
+        background: #1C2456;
       }
       .sb-btn.primary {
-        background: #6366F1;
-        border-color: #6366F1;
-        color: #F8FAFC;
+        background: #1B2A6B;
+        border-color: #4E67C8;
+        color: #FFFFFF;
       }
       .sb-btn.primary:hover {
-        background: #4F46E5;
+        background: #2C4199;
+        border-color: #E8731A;
       }
       .sb-btn.danger {
-        background: rgba(244, 63, 94, 0.16);
+        background: rgba(159, 18, 57, 0.32);
         border-color: rgba(244, 63, 94, 0.45);
         color: #FECDD3;
       }
       .sb-btn.danger:hover {
-        background: rgba(244, 63, 94, 0.25);
+        background: rgba(159, 18, 57, 0.48);
       }
       .sb-btn:focus-visible,
       .sb-icon-btn:focus-visible,
       .sb-select:focus-visible {
-        outline: 2px solid #14B8A6;
+        outline: 2px solid #E8731A;
         outline-offset: 2px;
       }
       .sb-hear-live {
@@ -263,9 +282,9 @@
         overflow-y: auto;
         font-size: 13px;
         line-height: 1.4;
-        color: #F8FAFC;
-        background: #142033;
-        border: 1px solid #2E415E;
+        color: #F5EFE6;
+        background: #0E1330;
+        border: 1px solid #2B356B;
         border-radius: 8px;
         padding: 8px 10px;
         white-space: pre-wrap;
@@ -274,28 +293,42 @@
         color: #94A3B8;
       }
       .sb-btn.listening {
-        background: #0F766E;
-        border-color: #14B8A6;
-        color: #F8FAFC;
+        background: rgba(19, 136, 8, 0.28);
+        border-color: #138808;
+        color: #FFFFFF;
       }
       .sb-note {
         font-size: 10px;
-        color: #94A3B8;
-        line-height: 1.35;
+        color: #CBD5E1;
+        line-height: 1.4;
       }
     </style>
 
     <div id="panel" class="sb-panel">
       <div id="dragHandle" class="sb-header">
         <div class="sb-title-wrap">
-          <span class="sb-badge">SB</span>
-          <span class="sb-title">SignBridge ISL</span>
+          <span class="sb-badge" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116" width="20" height="20">
+              <defs>
+                <path id="extArch" d="M0 84 V42 C0 24 18 16 28 0 C38 16 56 24 56 42 V84 Z"/>
+                <clipPath id="extClip"><use href="#extArch" transform="translate(14 10)"/></clipPath>
+              </defs>
+              <use href="#extArch" transform="translate(14 10)" fill="#E8731A"/>
+              <use href="#extArch" transform="translate(46 22)" fill="#1B2A6B"/>
+              <g clip-path="url(#extClip)"><use href="#extArch" transform="translate(46 22)" fill="#138808"/></g>
+              <circle cx="42" cy="58" r="4.5" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="sb-title">Samwaad <span class="sb-title-hi">संवाद</span></span>
         </div>
         <div class="sb-header-actions">
+          <button id="captionSizeDecBtn" type="button" class="sb-icon-btn" aria-label="Decrease caption font size">A-</button>
+          <button id="captionSizeIncBtn" type="button" class="sb-icon-btn" aria-label="Increase caption font size">A+</button>
           <button id="minBtn" type="button" class="sb-icon-btn" aria-label="Minimize panel">_</button>
           <button id="hideBtn" type="button" class="sb-icon-btn" aria-label="Hide panel">X</button>
         </div>
       </div>
+      <div class="sb-tricolor" aria-hidden="true"></div>
 
       <div id="body" class="sb-body">
         <div class="sb-row">
@@ -333,7 +366,7 @@
         </div>
 
         <div id="prevBox" class="sb-prev-box">
-          <div class="sb-label" style="color: #5EEAD4;">Previous Sentence (Preserved)</div>
+          <div class="sb-label" style="color: #86EFAC;">Previous Sentence (Preserved)</div>
           <div id="prevSentenceText" class="sb-prev-text">—</div>
         </div>
 
@@ -363,13 +396,26 @@
         </div>
 
         <div class="sb-note">
-          Sign recognition uses your local webcam via the SignBridge Flask API.
-          Stops automatically when hidden or switching tabs. Recognition is a research prototype:
+          Sign recognition uses your local webcam via the local Samwaad Flask API.
+          Stops automatically when hidden or switching tabs. Independent student prototype:
           always confirm important messages.
         </div>
       </div>
     </div>
   `;
+
+  const captionSizeDecBtn = shadow.getElementById("captionSizeDecBtn");
+  const captionSizeIncBtn = shadow.getElementById("captionSizeIncBtn");
+  let captionSizePx = 18;
+  const applyCaptionSize = (nextPx) => {
+    captionSizePx = Math.max(14, Math.min(24, nextPx));
+    const elSentence = shadow.getElementById("sentenceText");
+    const elHear = shadow.getElementById("hearLive");
+    if (elSentence) elSentence.style.fontSize = `${captionSizePx}px`;
+    if (elHear) elHear.style.fontSize = `${Math.max(12, captionSizePx - 4)}px`;
+  };
+  captionSizeDecBtn?.addEventListener("click", () => applyCaptionSize(captionSizePx - 2));
+  captionSizeIncBtn?.addEventListener("click", () => applyCaptionSize(captionSizePx + 2));
 
   const panel = shadow.getElementById("panel");
   const dragHandle = shadow.getElementById("dragHandle");

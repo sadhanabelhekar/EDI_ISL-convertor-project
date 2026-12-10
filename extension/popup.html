@@ -2,21 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>SignBridge Extension</title>
+  <meta name="color-scheme" content="light dark" />
+  <title>Samwaad (संवाद) – ISL Communication</title>
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: light dark;
+      --sm-bg: light-dark(#FFF8EE, #0E1330);
+      --sm-surface: light-dark(#FFFFFF, #151B45);
+      --sm-surface-alt: light-dark(#F9F0E2, #1C2456);
+      --sm-border: light-dark(#E5DED3, #2B356B);
+      --sm-text: light-dark(#1F2937, #F5EFE6);
+      --sm-muted: light-dark(#4B5563, #CBD5E1);
+      --sm-primary: light-dark(#1B2A6B, #30459C);
+      --sm-primary-hover: light-dark(#142052, #3D55B8);
+      --sm-accent: #E8731A;
+      --sm-success-bg: light-dark(#ECFDF3, rgba(19, 136, 8, 0.22));
+      --sm-success-border: light-dark(#86EFAC, rgba(34, 197, 94, 0.45));
+      --sm-success-text: light-dark(#138808, #86EFAC);
+      --sm-danger-bg: light-dark(#FFE4E6, rgba(159, 18, 57, 0.35));
+      --sm-danger-border: light-dark(#FDA4AF, rgba(244, 63, 94, 0.45));
+      --sm-danger-text: light-dark(#9F1239, #FECDD3);
     }
     * {
       box-sizing: border-box;
     }
     body {
-      width: 340px;
-      padding: 16px;
+      width: 348px;
+      padding: 0;
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
-      color: #F8FAFC;
-      background: #101827;
+      font-family: "Poppins", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+      color: var(--sm-text);
+      background: var(--sm-bg);
+    }
+    .tricolor-bar {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(
+        90deg,
+        #E8731A 0%,
+        #E8731A 33.33%,
+        #FFFFFF 33.33%,
+        #FFFFFF 66.66%,
+        #138808 66.66%,
+        #138808 100%
+      );
+    }
+    .wrap {
+      padding: 14px 16px 16px;
     }
     .header {
       display: flex;
@@ -29,49 +61,59 @@
       display: flex;
       align-items: center;
       gap: 9px;
+      min-width: 0;
     }
-    .logo {
+    .logo-mark {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 30px;
-      height: 30px;
       border-radius: 8px;
-      background: #6366F1;
-      color: #F8FAFC;
-      font-size: 12px;
-      font-weight: 700;
+      background: #FFF8EE;
+      border: 1px solid #E5DED3;
+      padding: 2px;
     }
     h1 {
       font-size: 14px;
+      font-weight: 700;
       margin: 0;
-      color: #F8FAFC;
+      color: var(--sm-text);
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+    .brand-hi {
+      color: var(--sm-accent);
+      font-size: 13px;
     }
     .subtitle {
       font-size: 11px;
-      color: #94A3B8;
-      margin: 2px 0 0;
+      color: var(--sm-muted);
+      margin: 1px 0 0;
     }
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       border-radius: 999px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       font-size: 10px;
-      font-weight: 600;
-      border: 1px solid #2E415E;
-      background: #1D2A3D;
-      color: #CBD5E1;
+      font-weight: 700;
+      border: 1px solid var(--sm-border);
+      background: var(--sm-surface);
+      color: var(--sm-muted);
+      flex-shrink: 0;
     }
     .pill.is-live {
-      border-color: rgba(20, 184, 166, 0.45);
-      background: rgba(20, 184, 166, 0.16);
-      color: #5EEAD4;
+      border-color: var(--sm-success-border);
+      background: var(--sm-success-bg);
+      color: var(--sm-success-text);
     }
     .card {
-      background: #1D2A3D;
-      border: 1px solid #2E415E;
+      background: var(--sm-surface);
+      border: 1px solid var(--sm-border);
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 10px;
@@ -81,21 +123,21 @@
       font-size: 11px;
       font-weight: 600;
       margin-bottom: 5px;
-      color: #CBD5E1;
+      color: var(--sm-text);
     }
     input {
       width: 100%;
       padding: 8px 10px;
-      border: 1px solid #2E415E;
+      border: 1px solid var(--sm-border);
       border-radius: 8px;
-      background: #101827;
-      color: #F8FAFC;
+      background: var(--sm-surface-alt);
+      color: var(--sm-text);
       font-size: 12px;
       margin-bottom: 8px;
     }
     input:focus-visible,
     button:focus-visible {
-      outline: 2px solid #14B8A6;
+      outline: 2px solid var(--sm-accent);
       outline-offset: 2px;
     }
     .row {
@@ -108,35 +150,33 @@
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
-      border: 1px solid #2E415E;
-      background: #142033;
-      color: #F8FAFC;
+      border: 1px solid var(--sm-border);
+      background: var(--sm-surface-alt);
+      color: var(--sm-text);
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
     }
     button:hover:not(:disabled) {
-      background: #22324B;
+      border-color: var(--sm-accent);
     }
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
     button.primary {
-      background: #6366F1;
-      border-color: #6366F1;
-      color: #F8FAFC;
+      background: var(--sm-primary);
+      border-color: var(--sm-primary);
+      color: #FFFFFF;
     }
     button.primary:hover:not(:disabled) {
-      background: #4F46E5;
+      background: var(--sm-primary-hover);
     }
     button.danger {
-      background: rgba(244, 63, 94, 0.16);
-      border-color: rgba(244, 63, 94, 0.45);
-      color: #FECDD3;
-    }
-    button.danger:hover:not(:disabled) {
-      background: rgba(244, 63, 94, 0.25);
+      background: var(--sm-danger-bg);
+      border-color: var(--sm-danger-border);
+      color: var(--sm-danger-text);
     }
     .btn-mt {
       margin-top: 6px;
@@ -144,8 +184,8 @@
     video {
       width: 100%;
       border-radius: 8px;
-      background: #101827;
-      border: 1px solid #2E415E;
+      background: #0E1330;
+      border: 1px solid var(--sm-border);
       margin-top: 8px;
       transform: scaleX(-1);
       display: none;
@@ -155,65 +195,86 @@
     }
     .meta {
       font-size: 11px;
-      color: #94A3B8;
+      color: var(--sm-muted);
       margin-bottom: 8px;
+    }
+    .footnote {
+      font-size: 10px;
+      color: var(--sm-muted);
+      line-height: 1.4;
+      margin-top: 8px;
     }
     #status {
       font-size: 11px;
       line-height: 1.4;
-      color: #CBD5E1;
-      background: #142033;
-      border: 1px solid #2B3B54;
+      color: var(--sm-text);
+      background: var(--sm-surface);
+      border: 1px solid var(--sm-border);
       border-radius: 8px;
       padding: 8px 10px;
       margin-top: 6px;
     }
     #status.is-error {
-      border-color: rgba(244, 63, 94, 0.45);
-      background: rgba(136, 19, 55, 0.35);
-      color: #FECDD3;
+      border-color: var(--sm-danger-border);
+      background: var(--sm-danger-bg);
+      color: var(--sm-danger-text);
     }
     #status.is-success {
-      border-color: rgba(20, 184, 166, 0.45);
-      background: rgba(17, 94, 89, 0.28);
-      color: #CCFBF1;
+      border-color: var(--sm-success-border);
+      background: var(--sm-success-bg);
+      color: var(--sm-success-text);
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="brand">
-      <span class="logo">SB</span>
-      <div>
-        <h1>SignBridge</h1>
-        <p class="subtitle">Meet &amp; Zoom ISL Assistant</p>
+  <div class="tricolor-bar" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <span class="logo-mark" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116" width="24" height="24">
+            <defs>
+              <path id="popupArch" d="M0 84 V42 C0 24 18 16 28 0 C38 16 56 24 56 42 V84 Z"/>
+              <clipPath id="popupClip"><use href="#popupArch" transform="translate(14 10)"/></clipPath>
+            </defs>
+            <use href="#popupArch" transform="translate(14 10)" fill="#E8731A"/>
+            <use href="#popupArch" transform="translate(46 22)" fill="#1B2A6B"/>
+            <g clip-path="url(#popupClip)"><use href="#popupArch" transform="translate(46 22)" fill="#138808"/></g>
+            <circle cx="42" cy="58" r="4.5" fill="#FFFFFF"/>
+          </svg>
+        </span>
+        <div>
+          <h1>Samwaad <span class="brand-hi">संवाद</span></h1>
+          <p class="subtitle">Meet &amp; Zoom ISL Assistant</p>
+        </div>
       </div>
+      <span id="liveBadge" class="pill">Standby</span>
     </div>
-    <span id="liveBadge" class="pill">Standby</span>
-  </div>
 
-  <div class="card">
-    <div id="tabInfo" class="meta">Checking active meeting tab...</div>
-    <div class="row">
-      <button id="startTransBtn" type="button" class="primary">Start Translation</button>
-      <button id="stopTransBtn" type="button" class="danger" disabled>Stop</button>
+    <div class="card">
+      <div id="tabInfo" class="meta">Checking active meeting tab...</div>
+      <div class="row">
+        <button id="startTransBtn" type="button" class="primary">Start Translation</button>
+        <button id="stopTransBtn" type="button" class="danger" disabled>Stop</button>
+      </div>
+      <button id="showPanelBtn" type="button">Show Panel in Meeting Tab</button>
     </div>
-    <button id="showPanelBtn" type="button">Show Panel in Meeting Tab</button>
-  </div>
 
-  <div class="card">
-    <label for="apiInput">Backend API URL</label>
-    <input id="apiInput" type="url" value="http://127.0.0.1:5000/api" />
-    <button id="saveApiBtn" type="button">Save &amp; Check Backend</button>
-    <div id="extIdRow" class="meta" style="margin-top:8px; margin-bottom:0; word-break:break-all;">
-      Extension ID: <code id="extIdCode">—</code>
-      <button id="copyExtIdBtn" type="button" class="btn-mt">Copy SIGNBRIDGE_EXTENSION_ID</button>
+    <div class="card">
+      <label for="apiInput">Backend API URL</label>
+      <input id="apiInput" type="url" value="http://127.0.0.1:5000/api" />
+      <button id="saveApiBtn" type="button">Save &amp; Check Backend</button>
+      <div id="extIdRow" class="meta" style="margin-top:8px; margin-bottom:0; word-break:break-all;">
+        Extension ID: <code id="extIdCode">—</code>
+        <button id="copyExtIdBtn" type="button" class="btn-mt">Copy Extension ID (SIGNBRIDGE_EXTENSION_ID)</button>
+      </div>
+      <button id="previewBtn" type="button" class="btn-mt">Test Local Webcam Preview</button>
+      <video id="preview" autoplay muted playsinline></video>
     </div>
-    <button id="previewBtn" type="button" class="btn-mt">Test Local Webcam Preview</button>
-    <video id="preview" autoplay muted playsinline></video>
-  </div>
 
-  <div id="status" role="status" aria-live="polite">Initializing...</div>
+    <div id="status" role="status" aria-live="polite">Initializing...</div>
+    <p class="footnote">Samwaad is an independent student project and is not an official product of ISLRTC or the Government of India.</p>
+  </div>
 
   <script src="popup.js"></script>
 </body>

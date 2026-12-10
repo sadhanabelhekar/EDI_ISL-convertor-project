@@ -1,86 +1,143 @@
-# SignBridge: Indian Sign Language to English, inside your video call
+# Samwaad (संवाद) – Indian Sign Language to English & Speech
 
-**The problem.** India has millions of Deaf and hard-of-hearing people, and Indian Sign Language (ISL) is their
-primary language. Video calls (Google Meet, Zoom) now run school, work and interviews, but they offer captions
-for speech only. A person who signs has no way to be understood live unless an interpreter is present, and
-interpreters are scarce and expensive.
+> **Independent Student Project Disclaimer:** Samwaad is an independent academic and accessibility project and is **not** an official product of ISLRTC or the Government of India. It is an assistive prototype and is **not** a replacement for a qualified human ISL interpreter. Read [Limitations & Ethics](docs/LIMITATIONS_AND_ETHICS.md) before relying on any output.
 
-**SignBridge** is a Chrome extension plus a local recognition engine. It watches the signer's webcam, recognises
-ISL signs, rewrites the ISL gloss order into grammatical English, shows it on screen and can speak it aloud.
-A conversation mode can use the browser's speech-recognition capability to caption speech picked up by the local microphone. It does not directly tap the remote participant's WebRTC audio track; results depend on browser support, microphone routing and permissions.
+---
 
-> Status: research prototype. Read [Results](#results-honest) and
-> [Limitations and ethics](docs/LIMITATIONS_AND_ETHICS.md) before trusting any output.
+## Introduction & Problem Statement
 
-## How it works
+Millions of Deaf and hard-of-hearing individuals communicate using Indian Sign Language (ISL) as their primary language. During classrooms, workplaces, and video calls (Google Meet, Zoom), automated captioning generally covers spoken audio only—leaving ISL signers without direct live translation into grammatical English unless a qualified interpreter is available.
+
+**Samwaad (संवाद)** bridges that gap through a full-stack web dashboard, local sign recognition backend, and companion Chrome Manifest V3 meeting extension.
+
+---
+
+## Key Features
+
+- **Bilingual Accessible Web Dashboard (`EN | हिन्दी`):** Designed around the Samwaad (संवाद) visual system with Light/Dark theme support, persistent accessibility controls (`A-` / `A` / `A+`, High Contrast, Highlight Links, Text Spacing, Line Height, Big Cursor, Hide Images, Reset), and complete English & Hindi UI support.
+- **Live Sign Translation Studio:** Real-time webcam detection with synchronized hand, face mesh, and upper-body landmark overlays, supporting both **Word Gloss + NLP** (`64` V2 words with `23`-word V1 baseline fallback) and **Sentence LSTM** (`16` trained V2 sequence phrases).
+- **Gloss Buffering & NLP Reconstruction:** Pause-aware sentence boundary preservation (~5s), flicker suppression, possessive/negation handling, Wh-questions, meeting phrases, and English TTS (`pyttsx3` with Web Speech API fallback).
+- **Contribute Signs & History:** Interactive local recording workflow (hand-only V2 and experimental multimodal) with take deletion, model retraining triggers, and searchable saved translation history.
+- **Learn ISL & Reference Hub:** Searchable/filterable vocabulary browser with ISLRTC dictionary links, alongside dedicated FAQ, Privacy Policy, Disclaimer, Contact, Feedback preview, Sitemap, and 404 screens.
+- **Chrome Meeting Extension (MV3):** Floating draggable Shadow DOM panel for Google Meet (`meet.google.com`) and Zoom (`*.zoom.us`) showing live webcam captions, `A-` / `A+` caption sizing, conversation captions, and English TTS.
+
+---
+
+## Architecture & Technology Stack
 
 ```
-Webcam -> MediaPipe hand landmarks -> sign classifier (word / sentence)
-       -> stability + duplicate filter -> gloss sequence
-       -> ISL grammar rules (gloss -> English) -> text + speech
+Webcam -> MediaPipe Landmarks (Hands + Face/Pose preview)
+       -> Word V2 ExtraTrees (64 classes) / Sentence LSTM (16 classes)
+       -> Stability Filter & Pause Sentence Boundary
+       -> Rule-Based ISL-to-English NLP -> Captions + Speech (pyttsx3 / Web Speech)
 ```
 
-Full diagram and API: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [shared/data_contract.md](shared/data_contract.md).
-Verified implementation-vs-PPT technology mapping: [docs/TECH_STACK_AUDIT.md](docs/TECH_STACK_AUDIT.md).
-
-| Part | Folder | Job |
+| Layer | Folder | Technology Used |
 |---|---|---|
-| Computer vision | `cv-module/` | Hand landmarks, word and sentence models, dataset collector |
-| NLP | `nlp-module/` | Gloss normalisation and rule-based ISL to English grammar |
-| API | `pipeline/` | Flask API tying CV, NLP, history and speech together |
-| Extension | `extension/` | Floating panel in Meet/Zoom, captions, speech |
-| Dashboard | `frontend/` | React app: live translation, data collection, history |
+| Computer Vision | `cv-module/` | OpenCV, MediaPipe Tasks (`hand_landmarker`, `face_landmarker`, `pose_landmarker`), scikit-learn ExtraTrees & RandomForest, TensorFlow/Keras LSTM |
+| NLP Engine | `nlp-module/` | Rule-based ISL gloss normalization, meeting grammar rules, SOV/Wh-question/negation builder |
+| Backend API | `pipeline/` | Python Flask REST API (`/api/health`, `/api/predict`, `/api/translate`, `/api/history`, `/api/dataset/*`, `/api/speak`) |
+| Web Frontend | `frontend/` | React 18, Vite 6, Tailwind CSS 4, Lucide Icons, Light/Dark + A11y + EN/HI Context |
+| Browser Extension | `extension/` | Chrome Manifest V3, Service Worker, Shadow DOM floating caption panel |
 
-## Quick start
+Further documentation: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [shared/data_contract.md](shared/data_contract.md), and [docs/TECH_STACK_AUDIT.md](docs/TECH_STACK_AUDIT.md).
 
-```bash
+---
+
+## Setup & Startup Instructions
+
+### 1. Python Environment & Model Setup
+
+```powershell
 python -m venv .venv
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/download_hand_landmarker.py
 ```
 
-Extension: open `chrome://extensions`, turn on Developer mode, **Load unpacked**, choose the `extension/` folder,
-then copy the extension ID displayed on its card. In the same PowerShell window used to start the backend, set:
-`$env:SIGNBRIDGE_EXTENSION_ID="paste_the_32_character_extension_id_here"`
-then run `python -m pipeline.app` in that same PowerShell window and open a Meet or Zoom tab. Dashboard: `cd frontend && npm install && npm run dev`.
+If cloning from Git with LFS assets (including the `64`-class `cv-module/models/v2/word_v2_model.joblib`):
 
-Important model setup:
-- The supplied ZIP does not include `cv-module/models/hand_landmarker.task`; run the download script above once while online. Without this asset, live hand recognition cannot initialise.
-- The supplied ZIP contains a Git LFS pointer (not the trained binary) at `cv-module/models/v2/word_v2_model.joblib`. The app should fall back to the v1 word model. If you have the original Git repository and Git LFS access, run `git lfs install && git lfs pull` from the repository root to retrieve the v2 word model.
-- Always check `GET /api/health` and confirm `hand_landmarker.loaded` is `true` before testing webcam recognition.
+```bash
+git lfs install
+git lfs pull
+```
 
-Tests: `pip install -r requirements-dev.txt && python -m pytest tests -v`
-(`test_cv.py` and `test_api.py` need TensorFlow and the model files; NLP and security tests do not).
+Confirm `GET http://127.0.0.1:5000/api/health` reports `hand_landmarker.loaded: true` once the backend is running.
 
-## Results (honest)
+### 2. Start Backend & Frontend
 
-| Evaluation | Data | Accuracy | Notes |
+Backend (Flask API on port `5000`):
+
+```powershell
+python -m pipeline.app
+```
+
+Frontend (React + Vite on `http://localhost:5173`):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 3. Install Chrome Extension (Unpacked)
+
+1. Open `chrome://extensions` in Google Chrome and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. Copy the 32-character Extension ID from the extension card (or click **Copy Extension ID** inside the Samwaad popup).
+4. Before starting the Flask backend, set the internal CORS environment variable in the same terminal:
+
+```powershell
+$env:SIGNBRIDGE_EXTENSION_ID="paste_the_32_character_extension_id_here"
+python -m pipeline.app
+```
+
+5. Open a supported `meet.google.com` or `*.zoom.us` tab and click the **Samwaad** toolbar icon to open or start live captions.
+
+---
+
+## Supported Vocabulary & Measured Benchmarks
+
+Verified against project metadata (`shared/vocabulary_v2.json`, `cv-module/models/v2/word_v2_metadata.json`, `cv-module/models/v2/sentence_v2_metadata.json`) and recorded evaluations:
+
+| Evaluation | Dataset / Classes | Measured Result | Notes |
 |---|---|---|---|
-| v1 word model (Random Forest) | 23 words, ISL-CSLRT frames | 51.6% | chance is 4.3% |
-| v2 word model (ExtraTrees) | 64 words, corpus + own recordings, held out by take | 57.2% (63.3% 5-fold) | 20 of 64 words never recognised; corpus images are each their own group, so this may be optimistic |
-| v2 sentence model (Conv1D + BiLSTM) | 16 sentences, 108 sequences | 40.9% | no own recordings used yet |
-| Meeting words, leave-one-take-out | 33 words, 113 own takes, **one signer** | 86.7% | does **not** show it works for other people |
+| V1 Word Classifier (Random Forest) | `23` words, ISL-CSLRT frames | `51.6%` | Baseline fallback |
+| V2 Word Classifier (ExtraTrees) | `64` words (`126`-dim normalized hand features) | `57.2%` split (`63.3%` 5-fold CV) | Held out by take; see `word_v2_metadata.json` for latest metadata |
+| V2 Sentence Model (Conv1D + BiLSTM) | `16` trained sentences (`108` baseline sequences) | `40.9%` | 20-frame temporal sequence model |
+| Meeting Words (Leave-One-Take-Out) | `33` words, `113` custom takes (1 signer) | `86.7%` | Single signer; does not measure cross-signer generalization |
 
-Run `python cv-module/evaluate_signer_independent.py` to regenerate the last row. With two or more signers
-in `data/custom_recordings/` it switches to leave-one-signer-out, which is the number that matters.
-The honest summary: signs are learnable from landmarks, but nobody has measured generalisation to new signers yet.
+To run automated regression tests:
 
-## Privacy
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests/test_nlp.py tests/test_security.py -v
+```
 
-Frames go only to the API on your own computer (`127.0.0.1`). The API accepts requests only from localhost and
-the extension. Nothing is uploaded. The extension releases the camera when the panel is hidden or the tab loses focus.
+(`tests/test_cv.py` requires TensorFlow and the downloaded MediaPipe/model assets.)
 
-## Roadmap
+---
 
-1. Record 5+ signers and report leave-one-signer-out accuracy ([protocol](docs/DATA_COLLECTION_PROTOCOL.md)).
-2. Add pose and face landmarks, and treat words as short sequences instead of single frames.
-3. Add an explicit "not signing" class and calibrated confidence.
-4. Run MediaPipe in the browser and send only landmarks, so no Python server is needed.
-5. Test with Deaf ISL users and an ISL interpreter; fix vocabulary and grammar from their feedback.
+## Screenshots (Placeholders)
 
-## Team
+- Dashboard (Light & Dark Mode) — *Placeholder: capture desktop & mobile hero + How It Works view.*
+- Live Translate Studio — *Placeholder: capture active camera with synchronized hand/face/pose overlays & English caption card.*
+- Chrome Meeting Extension — *Placeholder: capture popup & floating Shadow DOM panel inside a Google Meet tab.*
 
-Sadhana Belhekar (Computer Vision), Shivani Bankar (NLP), Jiya Barage (Browser Extension),
-Bhakti Patil (Pipeline Integration).
+---
+
+## Known Limitations & Privacy
+
+- **Not a Certified Interpreter:** Intended for academic research and assistive demos; always verify critical medical, legal, or official communication directly.
+- **Environmental Sensitivity:** Recognition depends on uniform lighting, plain backgrounds, unobstructed framing of hands/shoulders, and trained class coverage.
+- **Local HTTP & Storage Scope:** Webcam frames are sent to the configured local Flask backend (`http://127.0.0.1:5000/api`) during active translation/recording. Saved translations reside in `pipeline/translation_history.json`, custom coordinate takes reside in `data/custom_recordings/`, and UI theme/language/accessibility preferences reside in browser `localStorage`.
+
+---
+
+## Contributors
+
+- **Sadhana Belhekar** — Computer Vision
+- **Shivani Bankar** — NLP
+- **Jiya Barage** — Browser Extension
+- **Bhakti Patil** — Pipeline Integration
