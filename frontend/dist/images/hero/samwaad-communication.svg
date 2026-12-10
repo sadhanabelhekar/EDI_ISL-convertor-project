@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" role="img" aria-label="Two people communicating smoothly using sign language and spoken English through the Samwaad platform">
+  <defs>
+    <path id="heroArch" d="M40 316 V132 C40 68 128 36 240 16 C352 36 440 68 440 132 V316 Z"/>
+  </defs>
+  <!-- Arch Backdrop -->
+  <use href="#heroArch" fill="#FFF8EE" stroke="#E8731A" stroke-width="2.5" stroke-opacity="0.7"/>
+  <path d="M56 316 V138 C56 82 138 52 240 34 C342 52 424 82 424 138 V316" fill="none" stroke="#1B2A6B" stroke-width="1.5" stroke-opacity="0.22" stroke-dasharray="6 6"/>
+
+  <!-- Subtle Ground -->
+  <line x1="68" y1="296" x2="412" y2="296" stroke="#E5DED3" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Left Person (Communicating visually) -->
+  <g>
+    <!-- Body -->
+    <path d="M98 296 C98 232 120 206 154 206 C188 206 206 232 206 296 Z" fill="#1B2A6B"/>
+    <!-- Scarf / Accent -->
+    <path d="M128 212 C142 228 166 228 180 212" fill="none" stroke="#E8731A" stroke-width="6" stroke-linecap="round"/>
+    <!-- Head -->
+    <circle cx="154" cy="166" r="28" fill="#FDE6D2" stroke="#1B2A6B" stroke-width="2.5"/>
+    <path d="M128 160 C130 136 178 134 182 162 C172 150 140 150 128 160 Z" fill="#1B2A6B"/>
+    <!-- Gesturing Arms -->
+    <path d="M188 234 C214 222 224 196 220 174" fill="none" stroke="#FDE6D2" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="220" cy="170" r="8" fill="#FDE6D2" stroke="#E8731A" stroke-width="2"/>
+    <path d="M116 242 C104 220 110 194 128 184" fill="none" stroke="#FDE6D2" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="130" cy="182" r="7" fill="#FDE6D2" stroke="#E8731A" stroke-width="2"/>
+  </g>
+
+  <!-- Central Samwaad Translation Bridge -->
+  <g>
+    <rect x="208" y="96" width="76" height="44" rx="12" fill="#1B2A6B"/>
+    <path d="M222 118 H234 L240 108 L246 128 L252 114 L258 122 H270" fill="none" stroke="#E8731A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M188 144 Q212 126 232 132" fill="none" stroke="#E8731A" stroke-width="2" stroke-dasharray="4 4"/>
+    <path d="M286 122 Q308 130 318 146" fill="none" stroke="#138808" stroke-width="2" stroke-dasharray="4 4"/>
+  </g>
+
+  <!-- Right Person (Understanding & Listening) -->
+  <g>
+    <path d="M276 296 C276 232 296 206 330 206 C364 206 384 232 384 296 Z" fill="#E8731A"/>
+    <circle cx="330" cy="166" r="28" fill="#FDE6D2" stroke="#1B2A6B" stroke-width="2.5"/>
+    <path d="M304 162 C306 136 354 136 356 164 C346 150 314 150 304 162 Z" fill="#1B2A6B"/>
+    <!-- Speech Bubble -->
+    <rect x="330" y="76" width="82" height="44" rx="12" fill="#FFFFFF" stroke="#138808" stroke-width="2.5"/>
+    <path d="M348 120 L342 134 L362 120 Z" fill="#FFFFFF" stroke="#138808" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="346" y1="92" x2="396" y2="92" stroke="#1B2A6B" stroke-width="3" stroke-linecap="round"/>
+    <line x1="346" y1="104" x2="380" y2="104" stroke="#E8731A" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Minimal Node Sparkles -->
+  <circle cx="240" cy="56" r="5" fill="#E8731A"/>
+  <circle cx="240" cy="56" r="2" fill="#FFFFFF"/>
+</svg>

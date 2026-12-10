@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 130" role="img" aria-label="Word tokens transforming into structured English sentence text">
+  <path d="M18 122 V48 C18 26 54 14 90 6 C126 14 162 26 162 48 V122 Z" fill="#FFF8EE" stroke="#E8731A" stroke-width="2"/>
+  <rect x="38" y="34" width="38" height="16" rx="6" fill="#E8731A"/>
+  <rect x="82" y="34" width="30" height="16" rx="6" fill="#1B2A6B"/>
+  <rect x="116" y="34" width="26" height="16" rx="6" fill="#138808"/>
+  <path d="M90 54 V66 M84 61 L90 67 L96 61" fill="none" stroke="#1B2A6B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="72" width="108" height="36" rx="9" fill="#FFFFFF" stroke="#1B2A6B" stroke-width="2"/>
+  <text x="48" y="95" font-family="Poppins, Arial, sans-serif" font-size="14" font-weight="700" fill="#1B2A6B">Aa</text>
+  <line x1="74" y1="86" x2="130" y2="86" stroke="#1B2A6B" stroke-width="3" stroke-linecap="round"/>
+  <line x1="74" y1="96" x2="116" y2="96" stroke="#E8731A" stroke-width="3" stroke-linecap="round"/>
+</svg>

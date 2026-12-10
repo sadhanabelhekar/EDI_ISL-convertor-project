@@ -247,6 +247,7 @@ function AppShell() {
                 onStartTranslating={() => setActivePage("translate")}
                 onOpenAbout={() => setActivePage("about")}
                 onOpenCollect={() => setActivePage("collect")}
+                onOpenLearn={() => setActivePage("learn")}
                 backendStatus={backendStatus}
               />
             )}
@@ -272,6 +273,7 @@ function AppShell() {
                 onRefresh={refreshHistory}
                 onCleared={() => setHistoryItems([])}
                 onNotify={notify}
+                onStartTranslating={() => setActivePage("translate")}
               />
             )}
             {activePage === "about" && <AboutPage />}

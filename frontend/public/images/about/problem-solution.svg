@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 170" role="img" aria-label="Diagram comparing communication barriers with a connected Samwaad bridge arch">
+  <!-- Left: Disconnected Barrier -->
+  <path d="M16 156 V66 C16 40 44 26 76 16 C108 26 136 40 136 66 V156 Z" fill="#FFF8EE" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="34" y="64" width="38" height="26" rx="8" fill="#FFFFFF" stroke="#1B2A6B" stroke-width="2"/>
+  <rect x="80" y="96" width="38" height="26" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+  <line x1="74" y1="54" x2="74" y2="132" stroke="#E8731A" stroke-width="2" stroke-dasharray="4 4"/>
+  <!-- Connecting Arrow -->
+  <path d="M144 88 H172 M166 82 L173 88 L166 94" fill="none" stroke="#E8731A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right: Samwaad Connected Arch -->
+  <path d="M184 156 V66 C184 40 212 26 244 16 C276 26 304 40 304 66 V156 Z" fill="#FFF8EE" stroke="#E8731A" stroke-width="2.2"/>
+  <path d="M206 112 Q244 58 282 112" fill="none" stroke="#1B2A6B" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="206" cy="112" r="9" fill="#E8731A"/>
+  <circle cx="244" cy="70" r="9" fill="#FFFFFF" stroke="#1B2A6B" stroke-width="2.5"/>
+  <circle cx="282" cy="112" r="9" fill="#138808"/>
+</svg>

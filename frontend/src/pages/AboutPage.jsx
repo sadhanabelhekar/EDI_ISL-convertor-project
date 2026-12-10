@@ -1,117 +1,226 @@
 import React from "react";
-import { AlertTriangle, Cpu, Layers } from "lucide-react";
-
-const TECH_STACK = [
-  { layer: "Computer Vision", tech: "OpenCV + MediaPipe Tasks HandLandmarker (21 3D landmarks per hand)" },
-  { layer: "ML / DL Models", tech: "V2 ExtraTrees/RandomForest normalized word models & V2/V1 2-hand Keras LSTM sentence models" },
-  { layer: "NLP Engine", tech: "ISL gloss normalizer, corpus matcher, SOV/Wh-question, negation, and meeting grammar rules" },
-  { layer: "Text-to-Speech", tech: "Offline pyttsx3 backend synthesizer with browser Web Speech API fallback" },
-  { layer: "Backend & Web UI", tech: "Python Flask REST API + React, Vite, and Tailwind CSS" },
-  { layer: "Browser Extension", tech: "Chrome Manifest V3 floating Shadow DOM panel targeting Google Meet & Zoom tabs" },
-];
+import {
+  AlertTriangle,
+  Cpu,
+  ExternalLink,
+  Layers,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 
 export default function AboutPage() {
+  const { t } = useI18n();
+
+  const pipelineNodes = [
+    t("about.pipelineNodes.n1"),
+    t("about.pipelineNodes.n2"),
+    t("about.pipelineNodes.n3"),
+    t("about.pipelineNodes.n4"),
+    t("about.pipelineNodes.n5"),
+    t("about.pipelineNodes.n6"),
+  ];
+
+  const techItems = [
+    { layer: t("about.tech.mpTitle"), desc: t("about.tech.mpDesc") },
+    { layer: t("about.tech.etTitle"), desc: t("about.tech.etDesc") },
+    { layer: t("about.tech.lstmTitle"), desc: t("about.tech.lstmDesc") },
+    { layer: t("about.tech.flaskTitle"), desc: t("about.tech.flaskDesc") },
+    { layer: t("about.tech.reactTitle"), desc: t("about.tech.reactDesc") },
+    { layer: t("about.tech.extTitle"), desc: t("about.tech.extDesc") },
+  ];
+
   return (
     <div className="space-y-7">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
-          About SignBridge
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--sm-text)]">
+          {t("about.title")}
         </h1>
-        <p className="mt-1 text-sm text-[#94A3B8]">
-          System architecture, workflow stages, and honest scope for real-world ISL translation.
-        </p>
+        <p className="mt-1 text-sm text-[var(--sm-muted)]">{t("about.subtitle")}</p>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <section className="sb-card rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-6">
-          <h2 className="text-base font-semibold text-[#F8FAFC]">Problem Statement</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
-            Individuals who communicate using Indian Sign Language (ISL) face daily communication
-            barriers with non-signers in classrooms, workplaces, and online meetings. Many tools
-            focus only on isolated fingerspelling or stop at disconnected word labels instead of
-            grammatical English sentences.
-          </p>
-        </section>
-
-        <section className="sb-card rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-6">
-          <h2 className="text-base font-semibold text-[#F8FAFC]">Proposed Solution</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
-            SignBridge extracts hand landmarks from a standard webcam, predicts stabilized ISL word
-            glosses or multi-frame sentence sequences, translates gloss sequences into grammatical
-            English, and outputs optional speech on the web dashboard and meeting overlay.
-          </p>
-        </section>
-      </div>
-
-      <section className="sb-card rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-6">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[#F8FAFC]">
-          <Layers className="h-4 w-4 text-[#14B8A6]" aria-hidden="true" />
-          Pipeline Flow
+      {/* Independent Student Project Disclaimer */}
+      <section className="sm-card rounded-xl border border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] p-5">
+        <h2 className="text-sm font-bold text-[var(--sm-accent-text)]">
+          {t("about.noticeTitle")}
         </h2>
-        <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs font-semibold">
-          {[
-            "Webcam",
-            "MediaPipe Landmarks",
-            "Word V2 / Sentence Model",
-            "Gloss Buffer & Boundary",
-            "NLP Grammar Engine",
-            "English Text & Speech",
-          ].map((node, idx, arr) => (
-            <React.Fragment key={node}>
-              <span className="rounded-lg border border-[#14B8A6]/40 bg-[#142033] px-3 py-1.5 text-[#5EEAD4]">
-                {node}
-              </span>
-              {idx < arr.length - 1 && (
-                <span aria-hidden="true" className="text-[#94A3B8]">
-                  →
-                </span>
-              )}
-            </React.Fragment>
-          ))}
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--sm-text)]">
+          {t("about.noticeBody")}
+        </p>
+      </section>
+
+      {/* Problem & Solution + Illustration */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid gap-5 sm:grid-cols-2 lg:col-span-8">
+          <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs">
+            <h2 className="text-base font-bold text-[var(--sm-text)]">
+              {t("about.problemTitle")}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--sm-muted)]">
+              {t("about.problemBody")}
+            </p>
+          </section>
+
+          <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs">
+            <h2 className="text-base font-bold text-[var(--sm-text)]">
+              {t("about.solutionTitle")}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--sm-muted)]">
+              {t("about.solutionBody")}
+            </p>
+          </section>
+        </div>
+
+        <div className="sm-card flex items-center justify-center rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-xs lg:col-span-4">
+          <img
+            src="/images/about/problem-solution.svg"
+            alt={t("about.problemSolutionAlt")}
+            data-samwaad-illustration="true"
+            className="w-full max-w-xs object-contain"
+          />
+        </div>
+      </div>
+
+      {/* How It Works & Pipeline Flow */}
+      <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-6 shadow-xs">
+        <div className="grid items-center gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[var(--sm-text)]">
+              <Layers className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+              {t("about.howTitle")}
+            </h2>
+            <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs font-semibold">
+              {pipelineNodes.map((node, idx, arr) => (
+                <React.Fragment key={node}>
+                  <span className="rounded-lg border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] px-3 py-1.5 text-[var(--sm-indigo-text)]">
+                    {node}
+                  </span>
+                  {idx < arr.length - 1 && (
+                    <span aria-hidden="true" className="text-[var(--sm-accent)]">
+                      →
+                    </span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-center lg:col-span-5">
+            <img
+              src="/images/about/architecture-flow.svg"
+              alt={t("about.howAlt")}
+              data-samwaad-illustration="true"
+              className="w-full max-w-sm object-contain"
+            />
+          </div>
         </div>
       </section>
 
-      <section className="sb-card rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-6">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[#F8FAFC]">
-          <Cpu className="h-4 w-4 text-[#818CF8]" aria-hidden="true" />
-          Technologies Used
+      {/* Technology Stack */}
+      <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-6 shadow-xs">
+        <h2 className="flex items-center gap-2 text-base font-bold text-[var(--sm-text)]">
+          <Cpu className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+          {t("about.techTitle")}
         </h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-          {TECH_STACK.map((item) => (
-            <div key={item.layer} className="rounded-xl border border-[#2B3B54] bg-[#142033] p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-[#5EEAD4]">
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {techItems.map((item) => (
+            <div
+              key={item.layer}
+              className="rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-4"
+            >
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--sm-indigo-text)]">
                 {item.layer}
               </dt>
-              <dd className="mt-1.5 text-sm text-[#CBD5E1]">{item.tech}</dd>
+              <dd className="mt-1.5 text-xs leading-relaxed text-[var(--sm-muted)]">
+                {item.desc}
+              </dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="rounded-2xl border border-amber-500/40 bg-amber-950/25 p-6">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-amber-200">
-          <AlertTriangle className="h-4 w-4 text-amber-400" aria-hidden="true" />
-          Current Scope &amp; Practical Limitations
+      {/* Accuracy, Limitations & Privacy */}
+      <section className="sm-card rounded-xl border border-[var(--sm-warn-border)] bg-[var(--sm-warn-bg)] p-6">
+        <h2 className="flex items-center gap-2 text-base font-bold text-[var(--sm-warn-text)]">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t("about.limitsTitle")}
         </h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#E2E8F0]">
+        <ul className="mt-3 list-disc space-y-2.5 pl-5 text-sm leading-relaxed text-[var(--sm-text)]">
           <li>
-            <strong>Vocabulary &amp; Pose Coverage:</strong> Word accuracy depends on hand-shape
-            distinctness and recorded training coverage; similar hand postures or motion-heavy signs
-            benefit from clear lighting and balanced webcam takes.
+            <strong>{t("about.limitsItems.l1Title")}</strong> {t("about.limitsItems.l1Body")}
           </li>
           <li>
-            <strong>Sentence Boundary Behavior:</strong> Live word mode accumulates glosses until an
-            inactivity pause (~5s) finalizes and preserves the completed sentence before starting the
-            next one, or until manually cleared.
+            <strong>{t("about.limitsItems.l2Title")}</strong> {t("about.limitsItems.l2Body")}
           </li>
           <li>
-            <strong>Chrome Extension Capture Scope:</strong> The MV3 extension runs on matching{" "}
-            <code className="text-[#5EEAD4]">meet.google.com</code> and{" "}
-            <code className="text-[#5EEAD4]">*.zoom.us</code> tabs using the local webcam stream; it
-            does not intercept remote participants&apos; WebRTC streams.
+            <strong>{t("about.limitsItems.l3Title")}</strong> {t("about.limitsItems.l3Body")}
           </li>
         </ul>
       </section>
+
+      {/* Team & Mentor + Acknowledgements */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-6 shadow-xs">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--sm-text)]">
+            <Users className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+            {t("about.teamTitle")}
+          </h2>
+          <p className="mt-1 text-xs text-[var(--sm-muted)]">{t("about.teamSubtitle")}</p>
+          <div className="mt-4 space-y-3">
+            <div className="rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-indigo-text)]">
+                {t("about.team.r1Role")}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[var(--sm-text)]">
+                {t("about.team.r1Name")}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--sm-muted)]">{t("about.team.r1Note")}</div>
+            </div>
+            <div className="rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-indigo-text)]">
+                {t("about.team.r2Role")}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[var(--sm-text)]">
+                {t("about.team.r2Name")}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--sm-muted)]">{t("about.team.r2Note")}</div>
+            </div>
+          </div>
+        </section>
+
+        <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-6 shadow-xs">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--sm-text)]">
+            <ShieldCheck className="h-4 w-4 text-[var(--sm-success-text)]" aria-hidden="true" />
+            {t("about.ackTitle")}
+          </h2>
+          <div className="mt-4 space-y-3">
+            <a
+              href="https://islrtc.nic.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3.5 transition-colors hover:border-[var(--sm-accent)]"
+            >
+              <div className="flex items-center justify-between text-xs font-bold text-[var(--sm-text)]">
+                <span>{t("about.ackIslrtcTitle")}</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[var(--sm-accent)]" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-xs text-[var(--sm-muted)]">{t("about.ackIslrtcDesc")}</p>
+            </a>
+
+            <a
+              href="https://divyangjan.depwd.gov.in/islrtc/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3.5 transition-colors hover:border-[var(--sm-accent)]"
+            >
+              <div className="flex items-center justify-between text-xs font-bold text-[var(--sm-text)]">
+                <span>{t("about.ackDictTitle")}</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[var(--sm-accent)]" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-xs text-[var(--sm-muted)]">{t("about.ackDictDesc")}</p>
+            </a>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
