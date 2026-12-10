@@ -6,9 +6,17 @@ import Navbar from "./components/Navbar";
 import TopBar from "./components/TopBar";
 import AboutPage from "./pages/AboutPage";
 import CollectDataPage from "./pages/CollectDataPage";
+import ContactPage from "./pages/ContactPage";
+import DisclaimerPage from "./pages/DisclaimerPage";
+import FaqPage from "./pages/FaqPage";
+import FeedbackPage from "./pages/FeedbackPage";
 import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
+import LearnPage from "./pages/LearnPage";
 import LiveTranslatePage from "./pages/LiveTranslatePage";
+import NotFoundPage from "./pages/NotFoundPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import SitemapPage from "./pages/SitemapPage";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import {
   A11Y_STORAGE_KEY,
@@ -58,21 +66,20 @@ function resolveEffectiveTheme(override) {
   return getSystemPrefersDark() ? "dark" : "light";
 }
 
-function PhasePlaceholderSection({ title, description, backLabel, onBackHome }) {
-  return (
-    <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-6 shadow-xs">
-      <h1 className="text-xl font-bold text-[var(--sm-text)]">{title}</h1>
-      <p className="mt-2 text-sm text-[var(--sm-muted)]">{description}</p>
-      <button
-        type="button"
-        onClick={onBackHome}
-        className="mt-4 inline-flex items-center rounded-xl bg-[var(--sm-primary-btn)] px-4 py-2 text-xs font-semibold text-[var(--sm-primary-text)] hover:bg-[var(--sm-primary-btn-hover)]"
-      >
-        {backLabel}
-      </button>
-    </section>
-  );
-}
+const KNOWN_PAGES = new Set([
+  "home",
+  "translate",
+  "learn",
+  "collect",
+  "history",
+  "about",
+  "faq",
+  "feedback",
+  "privacy",
+  "disclaimer",
+  "contact",
+  "sitemap",
+]);
 
 function AppShell() {
   const { t } = useI18n();
@@ -84,11 +91,23 @@ function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [activePage, setActivePage] = useState("home");
+  const [previousPage, setPreviousPage] = useState("home");
   const [backendStatus, setBackendStatus] = useState(null);
   const [historyItems, setHistoryItems] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [toasts, setToasts] = useState([]);
+
+  const navigatePage = useCallback(
+    (nextPage) => {
+      if (!nextPage || nextPage === activePage) return;
+      if (KNOWN_PAGES.has(activePage)) {
+        setPreviousPage(activePage);
+      }
+      setActivePage(KNOWN_PAGES.has(nextPage) ? nextPage : "not-found");
+    },
+    [activePage]
+  );
 
   const syncThemeDocument = useCallback((override) => {
     const effective = resolveEffectiveTheme(override);
@@ -230,7 +249,7 @@ function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
         <Navbar
           activePage={activePage}
-          onNavigate={setActivePage}
+          onNavigate={navigatePage}
           backendStatus={backendStatus}
           mobileOpen={mobileOpen}
           onCloseMobileMenu={() => setMobileOpen(false)}
@@ -244,10 +263,10 @@ function AppShell() {
           >
             {activePage === "home" && (
               <HomePage
-                onStartTranslating={() => setActivePage("translate")}
-                onOpenAbout={() => setActivePage("about")}
-                onOpenCollect={() => setActivePage("collect")}
-                onOpenLearn={() => setActivePage("learn")}
+                onStartTranslating={() => navigatePage("translate")}
+                onOpenAbout={() => navigatePage("about")}
+                onOpenCollect={() => navigatePage("collect")}
+                onOpenLearn={() => navigatePage("learn")}
                 backendStatus={backendStatus}
               />
             )}
@@ -256,6 +275,12 @@ function AppShell() {
                 backendStatus={backendStatus}
                 onHistoryUpdated={refreshHistory}
                 onNotify={notify}
+              />
+            )}
+            {activePage === "learn" && (
+              <LearnPage
+                backendStatus={backendStatus}
+                onStartTranslating={() => navigatePage("translate")}
               />
             )}
             {activePage === "collect" && (
@@ -273,32 +298,28 @@ function AppShell() {
                 onRefresh={refreshHistory}
                 onCleared={() => setHistoryItems([])}
                 onNotify={notify}
-                onStartTranslating={() => setActivePage("translate")}
+                onStartTranslating={() => navigatePage("translate")}
               />
             )}
             {activePage === "about" && <AboutPage />}
-            {(activePage === "learn" ||
-              activePage === "faq" ||
-              activePage === "feedback" ||
-              activePage === "privacy" ||
-              activePage === "disclaimer" ||
-              activePage === "contact" ||
-              activePage === "sitemap" ||
-              activePage === "not-found") && (
-              <PhasePlaceholderSection
-                title={
-                  (PAGE_TITLE_KEYS[activePage]
-                    ? t(PAGE_TITLE_KEYS[activePage]).split("|")[0].trim()
-                    : "") || t("app.sectionFallback")
+            {activePage === "faq" && <FaqPage />}
+            {activePage === "feedback" && <FeedbackPage />}
+            {activePage === "privacy" && <PrivacyPage />}
+            {activePage === "disclaimer" && <DisclaimerPage />}
+            {activePage === "contact" && <ContactPage onNavigate={navigatePage} />}
+            {activePage === "sitemap" && <SitemapPage onNavigate={navigatePage} />}
+            {!KNOWN_PAGES.has(activePage) && (
+              <NotFoundPage
+                canGoBack={Boolean(previousPage && KNOWN_PAGES.has(previousPage))}
+                onBackPrevious={() =>
+                  navigatePage(KNOWN_PAGES.has(previousPage) ? previousPage : "home")
                 }
-                description={t("app.phasePlaceholderDesc")}
-                backLabel={t("app.backToDashboard")}
-                onBackHome={() => setActivePage("home")}
+                onBackDashboard={() => navigatePage("home")}
               />
             )}
           </main>
 
-          <Footer onNavigate={setActivePage} />
+          <Footer onNavigate={navigatePage} />
         </div>
       </div>
 
