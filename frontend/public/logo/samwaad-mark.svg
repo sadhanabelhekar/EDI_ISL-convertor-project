@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116" width="116" height="116" role="img" aria-label="Samwaad arch mark">
+  <defs>
+    <path id="arch" d="M0 84 V42 C0 24 18 16 28 0 C38 16 56 24 56 42 V84 Z"/>
+    <clipPath id="clipA"><use href="#arch" transform="translate(14 10)"/></clipPath>
+  </defs>
+  <use href="#arch" transform="translate(14 10)" fill="#E8731A"/>
+  <use href="#arch" transform="translate(46 22)" fill="#1B2A6B"/>
+  <g clip-path="url(#clipA)"><use href="#arch" transform="translate(46 22)" fill="#138808"/></g>
+  <circle cx="42" cy="58" r="4" fill="#FFFFFF"/>
+</svg>
