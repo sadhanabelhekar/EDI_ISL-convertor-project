@@ -67,6 +67,11 @@
     --sb-accent: var(--sm-accent);
     --sb-text: var(--sm-text);
     --sb-text-muted: var(--sm-muted);
+    --sm-font-scale: 1;
+  }
+
+  html {
+    font-size: calc(16px * var(--sm-font-scale, 1));
   }
 
   body {
@@ -211,13 +216,140 @@
 @media (forced-colors: active) {
   .sb-card,
   .sm-card,
-  .table-wrapper {
+  .table-wrapper,
+  .sm-a11y-btn {
     border: 1px solid CanvasText;
+  }
+  .sm-a11y-btn[aria-pressed="true"] {
+    outline: 2px solid Highlight;
   }
   .samwaad-tricolor-bar {
     background: CanvasText;
     height: 1px;
   }
+}
+
+/* =========================================================
+   Phase 2: Global Accessibility Toolbar Modes
+   ========================================================= */
+
+.sm-a11y-btn {
+  border-color: var(--sm-border);
+  background-color: var(--sm-surface-alt);
+  color: var(--sm-text);
+}
+
+.sm-a11y-btn:hover {
+  border-color: var(--sm-accent);
+  background-color: var(--sm-surface-elevated);
+}
+
+.sm-a11y-btn[aria-pressed="true"] {
+  border-color: var(--sm-accent);
+  background-color: var(--sm-primary-btn);
+  color: var(--sm-primary-text);
+  box-shadow: 0 0 0 1px var(--sm-accent);
+}
+
+.sm-a11y-btn[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+/* High contrast mode (respects light and dark themes cleanly) */
+:root[data-a11y-contrast="true"] {
+  --sm-bg: #FFFFFF;
+  --sm-surface: #FFFFFF;
+  --sm-surface-alt: #F3F4F6;
+  --sm-surface-elevated: #E5E7EB;
+  --sm-sidebar: #FFFFFF;
+  --sm-border: #111827;
+  --sm-border-subtle: #374151;
+  --sm-text: #000000;
+  --sm-muted: #111827;
+  --sm-primary-btn: #0F1D56;
+  --sm-primary-btn-hover: #000000;
+  --sm-primary-text: #FFFFFF;
+  --sm-indigo-bg: #E0E7FF;
+  --sm-indigo-border: #0F1D56;
+  --sm-indigo-text: #000000;
+  --sm-accent: #B45309;
+  --sm-accent-bg: #FEF3C7;
+  --sm-accent-border: #111827;
+  --sm-accent-text: #000000;
+}
+
+:root[data-theme="dark"][data-a11y-contrast="true"] {
+  --sm-bg: #000000;
+  --sm-surface: #0A0E24;
+  --sm-surface-alt: #141B42;
+  --sm-surface-elevated: #1D275C;
+  --sm-sidebar: #050816;
+  --sm-border: #F8FAFC;
+  --sm-border-subtle: #CBD5E1;
+  --sm-text: #FFFFFF;
+  --sm-muted: #F1F5F9;
+  --sm-primary-btn: #FDBA74;
+  --sm-primary-btn-hover: #FED7AA;
+  --sm-primary-text: #000000;
+  --sm-indigo-bg: #1E293B;
+  --sm-indigo-border: #FFFFFF;
+  --sm-indigo-text: #FFFFFF;
+  --sm-accent: #FBBF24;
+  --sm-accent-bg: #1E293B;
+  --sm-accent-border: #FBBF24;
+  --sm-accent-text: #FEF08A;
+}
+
+:root[data-a11y-contrast="true"] .sm-card,
+:root[data-a11y-contrast="true"] .sb-card {
+  border-width: 2px;
+}
+
+/* Highlight links & interactive navigation targets */
+:root[data-a11y-highlight-links="true"] a[href],
+:root[data-a11y-highlight-links="true"] footer button {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px !important;
+  background-color: var(--sm-accent-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--sm-accent-border) !important;
+  border-radius: 0.25rem;
+}
+
+/* Text spacing (WCAG 1.4.12 comfort spacing) */
+:root[data-a11y-text-spacing="true"] body {
+  letter-spacing: 0.08em;
+  word-spacing: 0.16em;
+}
+
+:root[data-a11y-text-spacing="true"] :where(video, canvas, svg) {
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+
+/* Increased line height */
+:root[data-a11y-line-height="true"] body {
+  line-height: 1.85;
+}
+
+:root[data-a11y-line-height="true"] :where(p, li, dd, dt, label, h1, h2, h3, h4, span) {
+  line-height: 1.85;
+}
+
+/* Enlarged high-contrast pointer cursor */
+:root[data-a11y-big-cursor="true"],
+:root[data-a11y-big-cursor="true"] * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L12 31 L17 20 L29 17 Z' fill='%23FFFFFF' stroke='%23111827' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, auto !important;
+}
+
+:root[data-a11y-big-cursor="true"] :where(a, button, [role="button"], select, summary, input[type="checkbox"], input[type="radio"]) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M6 4 L14 31 L19 20 L31 17 Z' fill='%23E8731A' stroke='%23111827' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4, pointer !important;
+}
+
+/* Hide decorative / content images safely without hiding camera video, landmark canvas, or icons */
+:root[data-a11y-hide-images="true"] img:not([data-a11y-keep="true"]),
+:root[data-a11y-hide-images="true"] [data-samwaad-illustration="true"] {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

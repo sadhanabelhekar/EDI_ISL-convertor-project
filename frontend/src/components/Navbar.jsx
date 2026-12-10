@@ -11,14 +11,15 @@ import {
   Radio,
 } from "lucide-react";
 import Logo from "./Logo";
+import { useI18n } from "../i18n/I18nContext";
 
 const NAV_ITEMS = [
-  { id: "home", labelHi: "डैशबोर्ड", labelEn: "Dashboard", icon: Home },
-  { id: "translate", labelHi: "लाइव अनुवाद", labelEn: "Live Translate", icon: Camera },
-  { id: "learn", labelHi: "ISL सीखें", labelEn: "Learn ISL", icon: BookOpen },
-  { id: "history", labelHi: "इतिहास", labelEn: "History", icon: History },
-  { id: "collect", labelHi: "संकेत योगदान", labelEn: "Contribute Signs", icon: Database },
-  { id: "about", labelHi: "परिचय", labelEn: "About", icon: Info },
+  { id: "home", icon: Home },
+  { id: "translate", icon: Camera },
+  { id: "learn", icon: BookOpen },
+  { id: "history", icon: History },
+  { id: "collect", icon: Database },
+  { id: "about", icon: Info },
 ];
 
 export default function Navbar({
@@ -28,6 +29,7 @@ export default function Navbar({
   mobileOpen = false,
   onCloseMobileMenu,
 }) {
+  const { t } = useI18n();
   const isOnline = backendStatus?.status === "ok";
   const v2WordReady = Boolean(backendStatus?.models?.word_v2?.loaded);
   const v1WordReady = Boolean(backendStatus?.models?.word_rf?.loaded);
@@ -43,6 +45,8 @@ export default function Navbar({
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const current = activePage === item.id;
+          const primaryLabel = t(`nav.items.${item.id}.primary`);
+          const secondaryLabel = t(`nav.items.${item.id}.secondary`);
           return (
             <li key={item.id}>
               <button
@@ -62,11 +66,11 @@ export default function Navbar({
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1 truncate">
-                  <span className="font-devanagari">{item.labelHi}</span>
+                  <span>{primaryLabel}</span>
                   <span aria-hidden="true" className="mx-1 text-[var(--sm-muted)]">
                     /
                   </span>
-                  <span>{item.labelEn}</span>
+                  <span className="text-xs text-[var(--sm-muted)]">{secondaryLabel}</span>
                 </span>
                 {current && (
                   <span
@@ -86,7 +90,7 @@ export default function Navbar({
     <div className="space-y-2.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3.5 shadow-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
-          System Status
+          {t("nav.systemStatus")}
         </span>
         <Radio
           className={`h-3.5 w-3.5 ${isOnline ? "text-[var(--sm-success-text)]" : "text-amber-500"}`}
@@ -105,12 +109,16 @@ export default function Navbar({
         ) : (
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         )}
-        <span>{isOnline ? "Backend Connected" : "Backend Offline"}</span>
+        <span>{isOnline ? t("nav.backendConnected") : t("nav.backendOffline")}</span>
       </div>
       <div className="flex items-center justify-between text-[11px] text-[var(--sm-muted)]">
-        <span>Active Classifier</span>
+        <span>{t("nav.activeClassifier")}</span>
         <span className="font-mono font-semibold text-[var(--sm-text)]">
-          {v2WordReady ? "V2 Ready" : v1WordReady ? "V1 Fallback" : "Unavailable"}
+          {v2WordReady
+            ? t("nav.v2Ready")
+            : v1WordReady
+            ? t("nav.v1Fallback")
+            : t("nav.unavailable")}
         </span>
       </div>
     </div>
@@ -140,12 +148,12 @@ export default function Navbar({
                 </span>
               </div>
               <div className="truncate text-[11px] font-medium text-[var(--sm-muted)]">
-                ISL to English &amp; Speech
+                {t("nav.taglineShort")}
               </div>
             </div>
           </a>
 
-          {renderNavList("Primary")}
+          {renderNavList(t("nav.primaryLabel"))}
         </div>
 
         {renderStatusCard()}
@@ -166,7 +174,7 @@ export default function Navbar({
               </span>
             </div>
           </div>
-          {renderNavList("Mobile Primary", "flex flex-col gap-1")}
+          {renderNavList(t("nav.mobilePrimaryLabel"), "flex flex-col gap-1")}
           <div className="mt-4">{renderStatusCard()}</div>
         </div>
       )}

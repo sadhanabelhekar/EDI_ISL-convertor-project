@@ -1,0 +1,138 @@
+{
+  "app": {
+    "brandName": "संवाद",
+    "brandNameHi": "Samwaad",
+    "brandTitle": "संवाद (Samwaad)",
+    "tagline": "भारतीय सांकेतिक भाषा से अंग्रेज़ी और वाणी तक",
+    "taglineHi": "Indian Sign Language to English & Speech",
+    "skipToMain": "मुख्य सामग्री पर जाएँ",
+    "notificationsLabel": "सूचनाएँ",
+    "dismissNotification": "सूचना बंद करें: {{title}}",
+    "backToDashboard": "डैशबोर्ड पर वापस जाएँ",
+    "phasePlaceholderDesc": "यह अनुभाग संवाद नेविगेशन से जुड़ा है और अगले चरण में पूरी सामग्री व चित्रों के साथ तैयार किया जाएगा।",
+    "sectionFallback": "अनुभाग"
+  },
+  "pages": {
+    "home": "डैशबोर्ड | संवाद (Samwaad)",
+    "translate": "लाइव अनुवाद | संवाद (Samwaad)",
+    "learn": "ISL सीखें | संवाद (Samwaad)",
+    "collect": "संकेत योगदान | संवाद (Samwaad)",
+    "history": "अनुवाद इतिहास | संवाद (Samwaad)",
+    "about": "परिचय | संवाद (Samwaad)",
+    "faq": "सामान्य प्रश्न | संवाद (Samwaad)",
+    "feedback": "प्रतिक्रिया | संवाद (Samwaad)",
+    "privacy": "गोपनीयता नीति | संवाद (Samwaad)",
+    "disclaimer": "अस्वीकरण | संवाद (Samwaad)",
+    "contact": "संपर्क | संवाद (Samwaad)",
+    "sitemap": "साइटमैप | संवाद (Samwaad)",
+    "notFound": "पृष्ठ नहीं मिला | संवाद (Samwaad)"
+  },
+  "topbar": {
+    "platformSubtitle": "– ISL संचार मंच",
+    "openMenu": "नेविगेशन मेनू खोलें",
+    "closeMenu": "नेविगेशन मेनू बंद करें",
+    "darkMode": "डार्क मोड",
+    "lightMode": "लाइट मोड",
+    "switchToDark": "डार्क मोड पर स्विच करें",
+    "switchToLight": "लाइट मोड पर स्विच करें",
+    "languageGroupLabel": "इंटरफ़ेस भाषा",
+    "langEn": "EN",
+    "langHi": "हिन्दी",
+    "switchToEnglish": "इंटरफ़ेस भाषा अंग्रेज़ी में बदलें",
+    "switchToHindi": "इंटरफ़ेस भाषा हिन्दी में बदलें"
+  },
+  "a11y": {
+    "toggleButton": "सुगम्यता",
+    "toggleLabel": "सुगम्यता विकल्प",
+    "panelTitle": "सुगम्यता उपकरण",
+    "toolbarLabel": "सुगम्यता सेटिंग्स",
+    "closePanel": "सुगम्यता उपकरण बंद करें",
+    "textSizeGroup": "फ़ॉन्ट आकार नियंत्रण",
+    "decreaseText": "A-",
+    "decreaseTextLabel": "फ़ॉन्ट आकार छोटा करें",
+    "defaultText": "A",
+    "defaultTextLabel": "डिफ़ॉल्ट फ़ॉन्ट आकार",
+    "increaseText": "A+",
+    "increaseTextLabel": "फ़ॉन्ट आकार बड़ा करें",
+    "displayGroup": "दृश्य एवं पठन समायोजन",
+    "highContrast": "उच्च कंट्रास्ट",
+    "highlightLinks": "लिंक हाइलाइट करें",
+    "textSpacing": "अक्षर अंतराल",
+    "lineHeight": "पंक्ति ऊँचाई",
+    "bigCursor": "बड़ा कर्सर",
+    "hideImages": "चित्र छिपाएँ",
+    "reset": "सेटिंग्स रीसेट करें",
+    "resetLabel": "सभी सुगम्यता सेटिंग्स रीसेट करें",
+    "statusReset": "सभी सुगम्यता सेटिंग्स डिफ़ॉल्ट पर रीसेट हो गई हैं।",
+    "statusTextSmaller": "फ़ॉन्ट आकार छोटा किया गया।",
+    "statusTextDefault": "फ़ॉन्ट आकार डिफ़ॉल्ट पर वापस आ गया।",
+    "statusTextLarger": "फ़ॉन्ट आकार बड़ा किया गया ({{percent}}%)।",
+    "statusOptionOn": "{{label}} चालू किया गया।",
+    "statusOptionOff": "{{label}} बंद किया गया।"
+  },
+  "nav": {
+    "primaryLabel": "मुख्य नेविगेशन",
+    "mobilePrimaryLabel": "मोबाइल मुख्य नेविगेशन",
+    "taglineShort": "ISL से अंग्रेज़ी और वाणी",
+    "systemStatus": "सिस्टम स्थिति",
+    "backendConnected": "बैकएंड जुड़ा है",
+    "backendOffline": "बैकएंड ऑफ़लाइन",
+    "activeClassifier": "सक्रिय क्लासिफ़ायर",
+    "v2Ready": "V2 तैयार",
+    "v1Fallback": "V1 फ़ॉलबैक",
+    "unavailable": "अनुपलब्ध",
+    "items": {
+      "home": {
+        "primary": "डैशबोर्ड",
+        "secondary": "Dashboard"
+      },
+      "translate": {
+        "primary": "लाइव अनुवाद",
+        "secondary": "Live Translate"
+      },
+      "learn": {
+        "primary": "ISL सीखें",
+        "secondary": "Learn ISL"
+      },
+      "history": {
+        "primary": "इतिहास",
+        "secondary": "History"
+      },
+      "collect": {
+        "primary": "संकेत योगदान",
+        "secondary": "Contribute Signs"
+      },
+      "about": {
+        "primary": "परिचय",
+        "secondary": "About"
+      }
+    }
+  },
+  "footer": {
+    "disclaimer": "संवाद (Samwaad) एक स्वतंत्र छात्र परियोजना है और यह ISLRTC या भारत सरकार का आधिकारिक उत्पाद नहीं है।",
+    "usefulLinksHeading": "उपयोगी लिंक",
+    "links": {
+      "faq": "सामान्य प्रश्न",
+      "privacy": "गोपनीयता",
+      "disclaimer": "अस्वीकरण",
+      "feedback": "प्रतिक्रिया",
+      "sitemap": "साइटमैप",
+      "contact": "संपर्क"
+    },
+    "creditsHeading": "स्रोत एवं संसाधन",
+    "credits": {
+      "islrtcPortal": "ISLRTC आधिकारिक पोर्टल",
+      "islDictionary": "ISLRTC ISL शब्दकोश"
+    },
+    "bottomTagline": "संवाद (Samwaad) • स्वतंत्र शैक्षणिक एवं सुगम्यता परियोजना",
+    "lastUpdated": "अंतिम अद्यतन: दिसंबर 2026"
+  },
+  "common": {
+    "loading": "लोड हो रहा है...",
+    "save": "सहेजें",
+    "clear": "साफ़ करें",
+    "delete": "हटाएँ",
+    "cancel": "रद्द करें",
+    "retry": "पुनः प्रयास करें"
+  }
+}

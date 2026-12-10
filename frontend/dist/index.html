@@ -19,6 +19,25 @@
                 ? "dark"
                 : "light";
           }
+
+          var savedLang = localStorage.getItem("samwaad_lang");
+          var lang = savedLang === "hi" ? "hi" : "en";
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+
+          var rawA11y = localStorage.getItem("samwaad_a11y");
+          var a11y = rawA11y ? JSON.parse(rawA11y) : {};
+          var stepNum = Number(a11y.fontStep);
+          var step = Number.isFinite(stepNum) ? Math.max(-1, Math.min(2, Math.round(stepNum))) : 0;
+          var scales = { "-1": "0.9", "0": "1", "1": "1.125", "2": "1.25" };
+          document.documentElement.style.setProperty("--sm-font-scale", scales[String(step)] || "1");
+          document.documentElement.dataset.a11yFontStep = String(step);
+          document.documentElement.dataset.a11yContrast = String(Boolean(a11y.highContrast));
+          document.documentElement.dataset.a11yHighlightLinks = String(Boolean(a11y.highlightLinks));
+          document.documentElement.dataset.a11yTextSpacing = String(Boolean(a11y.textSpacing));
+          document.documentElement.dataset.a11yLineHeight = String(Boolean(a11y.lineHeight));
+          document.documentElement.dataset.a11yBigCursor = String(Boolean(a11y.bigCursor));
+          document.documentElement.dataset.a11yHideImages = String(Boolean(a11y.hideImages));
         } catch (e) {
           document.documentElement.dataset.theme = "light";
         }
@@ -36,8 +55,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap"
     />
-    <script type="module" crossorigin src="/assets/index-C11s57Iw.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CBxxUS__.css">
+    <script type="module" crossorigin src="/assets/index-DYNFZp0o.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-49fLlpsn.css">
   </head>
   <body class="antialiased">
     <div id="root"></div>

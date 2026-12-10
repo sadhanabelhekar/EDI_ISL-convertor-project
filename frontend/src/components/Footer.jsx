@@ -1,17 +1,13 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import Logo from "./Logo";
+import { useI18n } from "../i18n/I18nContext";
 
-const USEFUL_LINKS = [
-  { id: "faq", label: "FAQ" },
-  { id: "privacy", label: "Privacy" },
-  { id: "disclaimer", label: "Disclaimer" },
-  { id: "feedback", label: "Feedback" },
-  { id: "sitemap", label: "Sitemap" },
-  { id: "contact", label: "Contact" },
-];
+const USEFUL_LINK_IDS = ["faq", "privacy", "disclaimer", "feedback", "sitemap", "contact"];
 
 export default function Footer({ onNavigate }) {
+  const { t } = useI18n();
+
   return (
     <footer className="mt-12 border-t border-[var(--sm-border)] bg-[var(--sm-sidebar)] text-[var(--sm-text)]">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -27,34 +23,29 @@ export default function Footer({ onNavigate }) {
                     संवाद
                   </span>
                 </div>
-                <p className="text-xs text-[var(--sm-muted)]">
-                  Indian Sign Language to English &amp; Speech
-                </p>
-                <p className="font-devanagari text-xs text-[var(--sm-muted)]">
-                  भारतीय सांकेतिक भाषा से अंग्रेज़ी और वाणी तक
-                </p>
+                <p className="text-xs text-[var(--sm-muted)]">{t("app.tagline")}</p>
+                <p className="font-devanagari text-xs text-[var(--sm-muted)]">{t("app.taglineHi")}</p>
               </div>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-[var(--sm-muted)]">
-              Samwaad is an independent student project and is not an official product of ISLRTC or
-              the Government of India.
+              {t("footer.disclaimer")}
             </p>
           </div>
 
           {/* Useful Links */}
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-text)]">
-              Useful Links
+              {t("footer.usefulLinksHeading")}
             </h2>
             <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-              {USEFUL_LINKS.map((item) => (
-                <li key={item.id}>
+              {USEFUL_LINK_IDS.map((id) => (
+                <li key={id}>
                   <button
                     type="button"
-                    onClick={() => onNavigate?.(item.id)}
+                    onClick={() => onNavigate?.(id)}
                     className="text-left text-[var(--sm-muted)] transition-colors hover:text-[var(--sm-accent)] hover:underline"
                   >
-                    {item.label}
+                    {t(`footer.links.${id}`)}
                   </button>
                 </li>
               ))}
@@ -64,7 +55,7 @@ export default function Footer({ onNavigate }) {
           {/* Credits & External Resources */}
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-text)]">
-              Credits &amp; Resources
+              {t("footer.creditsHeading")}
             </h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
@@ -74,7 +65,7 @@ export default function Footer({ onNavigate }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-[var(--sm-muted)] transition-colors hover:text-[var(--sm-accent)] hover:underline"
                 >
-                  <span>ISLRTC Official Portal</span>
+                  <span>{t("footer.credits.islrtcPortal")}</span>
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               </li>
@@ -85,7 +76,7 @@ export default function Footer({ onNavigate }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-[var(--sm-muted)] transition-colors hover:text-[var(--sm-accent)] hover:underline"
                 >
-                  <span>ISLRTC ISL Dictionary</span>
+                  <span>{t("footer.credits.islDictionary")}</span>
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               </li>
@@ -94,8 +85,8 @@ export default function Footer({ onNavigate }) {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sm-border-subtle)] pt-4 text-[11px] text-[var(--sm-muted)]">
-          <span>Samwaad (संवाद) • Independent Academic &amp; Accessibility Project</span>
-          <span>Last updated: December 2026</span>
+          <span>{t("footer.bottomTagline")}</span>
+          <span>{t("footer.lastUpdated")}</span>
         </div>
       </div>
     </footer>

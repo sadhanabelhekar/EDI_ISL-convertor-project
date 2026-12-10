@@ -1,0 +1,138 @@
+{
+  "app": {
+    "brandName": "Samwaad",
+    "brandNameHi": "संवाद",
+    "brandTitle": "Samwaad (संवाद)",
+    "tagline": "Indian Sign Language to English & Speech",
+    "taglineHi": "भारतीय सांकेतिक भाषा से अंग्रेज़ी और वाणी तक",
+    "skipToMain": "Skip to main content",
+    "notificationsLabel": "Notifications",
+    "dismissNotification": "Dismiss notification: {{title}}",
+    "backToDashboard": "Back to Dashboard",
+    "phasePlaceholderDesc": "This section shell is wired into Samwaad navigation and will be built with full content and custom illustrations in the upcoming phase.",
+    "sectionFallback": "Section"
+  },
+  "pages": {
+    "home": "Dashboard | Samwaad (संवाद)",
+    "translate": "Live Translation | Samwaad (संवाद)",
+    "learn": "Learn ISL | Samwaad (संवाद)",
+    "collect": "Contribute Signs | Samwaad (संवाद)",
+    "history": "Translation History | Samwaad (संवाद)",
+    "about": "About | Samwaad (संवाद)",
+    "faq": "FAQ | Samwaad (संवाद)",
+    "feedback": "Feedback | Samwaad (संवाद)",
+    "privacy": "Privacy Policy | Samwaad (संवाद)",
+    "disclaimer": "Disclaimer | Samwaad (संवाद)",
+    "contact": "Contact | Samwaad (संवाद)",
+    "sitemap": "Sitemap | Samwaad (संवाद)",
+    "notFound": "Page Not Found | Samwaad (संवाद)"
+  },
+  "topbar": {
+    "platformSubtitle": "– ISL Communication Platform",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "darkMode": "Dark Mode",
+    "lightMode": "Light Mode",
+    "switchToDark": "Switch to dark mode",
+    "switchToLight": "Switch to light mode",
+    "languageGroupLabel": "Interface language",
+    "langEn": "EN",
+    "langHi": "हिन्दी",
+    "switchToEnglish": "Switch interface language to English",
+    "switchToHindi": "Switch interface language to Hindi"
+  },
+  "a11y": {
+    "toggleButton": "Accessibility",
+    "toggleLabel": "Accessibility options",
+    "panelTitle": "Accessibility Tools",
+    "toolbarLabel": "Accessibility settings",
+    "closePanel": "Close accessibility tools",
+    "textSizeGroup": "Text size controls",
+    "decreaseText": "A-",
+    "decreaseTextLabel": "Decrease text size",
+    "defaultText": "A",
+    "defaultTextLabel": "Default text size",
+    "increaseText": "A+",
+    "increaseTextLabel": "Increase text size",
+    "displayGroup": "Visual and reading adjustments",
+    "highContrast": "High Contrast",
+    "highlightLinks": "Highlight Links",
+    "textSpacing": "Text Spacing",
+    "lineHeight": "Line Height",
+    "bigCursor": "Big Cursor",
+    "hideImages": "Hide Images",
+    "reset": "Reset Settings",
+    "resetLabel": "Reset all accessibility settings",
+    "statusReset": "All accessibility settings reset to default.",
+    "statusTextSmaller": "Text size decreased.",
+    "statusTextDefault": "Text size restored to default.",
+    "statusTextLarger": "Text size increased ({{percent}}%).",
+    "statusOptionOn": "{{label}} enabled.",
+    "statusOptionOff": "{{label}} disabled."
+  },
+  "nav": {
+    "primaryLabel": "Primary navigation",
+    "mobilePrimaryLabel": "Mobile primary navigation",
+    "taglineShort": "ISL to English & Speech",
+    "systemStatus": "System Status",
+    "backendConnected": "Backend Connected",
+    "backendOffline": "Backend Offline",
+    "activeClassifier": "Active Classifier",
+    "v2Ready": "V2 Ready",
+    "v1Fallback": "V1 Fallback",
+    "unavailable": "Unavailable",
+    "items": {
+      "home": {
+        "primary": "Dashboard",
+        "secondary": "डैशबोर्ड"
+      },
+      "translate": {
+        "primary": "Live Translate",
+        "secondary": "लाइव अनुवाद"
+      },
+      "learn": {
+        "primary": "Learn ISL",
+        "secondary": "ISL सीखें"
+      },
+      "history": {
+        "primary": "History",
+        "secondary": "इतिहास"
+      },
+      "collect": {
+        "primary": "Contribute Signs",
+        "secondary": "संकेत योगदान"
+      },
+      "about": {
+        "primary": "About",
+        "secondary": "परिचय"
+      }
+    }
+  },
+  "footer": {
+    "disclaimer": "Samwaad is an independent student project and is not an official product of ISLRTC or the Government of India.",
+    "usefulLinksHeading": "Useful Links",
+    "links": {
+      "faq": "FAQ",
+      "privacy": "Privacy",
+      "disclaimer": "Disclaimer",
+      "feedback": "Feedback",
+      "sitemap": "Sitemap",
+      "contact": "Contact"
+    },
+    "creditsHeading": "Credits & Resources",
+    "credits": {
+      "islrtcPortal": "ISLRTC Official Portal",
+      "islDictionary": "ISLRTC ISL Dictionary"
+    },
+    "bottomTagline": "Samwaad (संवाद) • Independent Academic & Accessibility Project",
+    "lastUpdated": "Last updated: December 2026"
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "clear": "Clear",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "retry": "Retry"
+  }
+}

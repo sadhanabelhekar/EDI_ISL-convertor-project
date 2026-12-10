@@ -9,23 +9,32 @@ import CollectDataPage from "./pages/CollectDataPage";
 import HistoryPage from "./pages/HistoryPage";
 import HomePage from "./pages/HomePage";
 import LiveTranslatePage from "./pages/LiveTranslatePage";
+import { I18nProvider, useI18n } from "./i18n/I18nContext";
+import {
+  A11Y_STORAGE_KEY,
+  applyA11yToDocument,
+  DEFAULT_A11Y_SETTINGS,
+  readStoredA11ySettings,
+  sanitizeA11ySettings,
+  saveA11ySettings,
+} from "./a11y/a11ySettings";
 
 const THEME_STORAGE_KEY = "samwaad_theme";
 
-const PAGE_TITLES = {
-  home: "Dashboard | Samwaad (संवाद)",
-  translate: "Live Translation | Samwaad (संवाद)",
-  learn: "Learn ISL | Samwaad (संवाद)",
-  collect: "Contribute Signs | Samwaad (संवाद)",
-  history: "Translation History | Samwaad (संवाद)",
-  about: "About | Samwaad (संवाद)",
-  faq: "FAQ | Samwaad (संवाद)",
-  feedback: "Feedback | Samwaad (संवाद)",
-  privacy: "Privacy Policy | Samwaad (संवाद)",
-  disclaimer: "Disclaimer | Samwaad (संवाद)",
-  contact: "Contact | Samwaad (संवाद)",
-  sitemap: "Sitemap | Samwaad (संवाद)",
-  "not-found": "Page Not Found | Samwaad (संवाद)",
+const PAGE_TITLE_KEYS = {
+  home: "pages.home",
+  translate: "pages.translate",
+  learn: "pages.learn",
+  collect: "pages.collect",
+  history: "pages.history",
+  about: "pages.about",
+  faq: "pages.faq",
+  feedback: "pages.feedback",
+  privacy: "pages.privacy",
+  disclaimer: "pages.disclaimer",
+  contact: "pages.contact",
+  sitemap: "pages.sitemap",
+  "not-found": "pages.notFound",
 };
 
 function getSystemPrefersDark() {
@@ -49,7 +58,7 @@ function resolveEffectiveTheme(override) {
   return getSystemPrefersDark() ? "dark" : "light";
 }
 
-function PhasePlaceholderSection({ title, description, onBackHome }) {
+function PhasePlaceholderSection({ title, description, backLabel, onBackHome }) {
   return (
     <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-6 shadow-xs">
       <h1 className="text-xl font-bold text-[var(--sm-text)]">{title}</h1>
@@ -59,17 +68,19 @@ function PhasePlaceholderSection({ title, description, onBackHome }) {
         onClick={onBackHome}
         className="mt-4 inline-flex items-center rounded-xl bg-[var(--sm-primary-btn)] px-4 py-2 text-xs font-semibold text-[var(--sm-primary-text)] hover:bg-[var(--sm-primary-btn-hover)]"
       >
-        Back to Dashboard
+        {backLabel}
       </button>
     </section>
   );
 }
 
-export default function App() {
+function AppShell() {
+  const { t } = useI18n();
   const [themeOverride, setThemeOverride] = useState(readStoredThemeOverride);
   const [resolvedTheme, setResolvedTheme] = useState(() =>
     resolveEffectiveTheme(readStoredThemeOverride())
   );
+  const [a11ySettings, setA11ySettings] = useState(readStoredA11ySettings);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [activePage, setActivePage] = useState("home");
@@ -94,6 +105,24 @@ export default function App() {
   }, [themeOverride, syncThemeDocument]);
 
   useEffect(() => {
+    applyA11yToDocument(a11ySettings);
+  }, [a11ySettings]);
+
+  const updateA11ySettings = useCallback((nextSettings) => {
+    const clean = sanitizeA11ySettings(nextSettings);
+    setA11ySettings(clean);
+    saveA11ySettings(clean);
+    applyA11yToDocument(clean);
+  }, []);
+
+  const resetA11ySettings = useCallback(() => {
+    const clean = { ...DEFAULT_A11Y_SETTINGS };
+    setA11ySettings(clean);
+    saveA11ySettings(clean);
+    applyA11yToDocument(clean);
+  }, []);
+
+  useEffect(() => {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
     const onMediaChange = () => {
       if (!readStoredThemeOverride()) {
@@ -105,6 +134,8 @@ export default function App() {
         const nextOverride = e.newValue === "light" || e.newValue === "dark" ? e.newValue : null;
         setThemeOverride(nextOverride);
         syncThemeDocument(nextOverride);
+      } else if (e.key === A11Y_STORAGE_KEY) {
+        setA11ySettings(readStoredA11ySettings());
       }
     };
     mq?.addEventListener?.("change", onMediaChange);
@@ -169,8 +200,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = PAGE_TITLES[activePage] || "Samwaad (संवाद)";
-  }, [activePage]);
+    const titleKey = PAGE_TITLE_KEYS[activePage];
+    document.title = titleKey ? t(titleKey) : t("app.brandTitle");
+  }, [activePage, t]);
 
   useEffect(() => {
     refreshHealth();
@@ -182,7 +214,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--sm-bg)] text-[var(--sm-text)]">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t("app.skipToMain")}
       </a>
 
       <TopBar
@@ -190,6 +222,9 @@ export default function App() {
         onToggleTheme={toggleTheme}
         mobileOpen={mobileOpen}
         onToggleMobileMenu={() => setMobileOpen((prev) => !prev)}
+        a11ySettings={a11ySettings}
+        onChangeA11ySettings={updateA11ySettings}
+        onResetA11ySettings={resetA11ySettings}
       />
 
       <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
@@ -249,8 +284,13 @@ export default function App() {
               activePage === "sitemap" ||
               activePage === "not-found") && (
               <PhasePlaceholderSection
-                title={PAGE_TITLES[activePage]?.split("|")[0]?.trim() || "Section"}
-                description="This section shell is wired into Samwaad navigation and will be built with full content and custom illustrations in Phase 4."
+                title={
+                  (PAGE_TITLE_KEYS[activePage]
+                    ? t(PAGE_TITLE_KEYS[activePage]).split("|")[0].trim()
+                    : "") || t("app.sectionFallback")
+                }
+                description={t("app.phasePlaceholderDesc")}
+                backLabel={t("app.backToDashboard")}
                 onBackHome={() => setActivePage("home")}
               />
             )}
@@ -264,16 +304,16 @@ export default function App() {
       {toasts.length > 0 && (
         <div
           role="region"
-          aria-label="Notifications"
+          aria-label={t("app.notificationsLabel")}
           aria-live="polite"
           className="fixed right-4 bottom-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
         >
-          {toasts.map((t) => {
-            const isError = t.tone === "error";
-            const isSuccess = t.tone === "success";
+          {toasts.map((toast) => {
+            const isError = toast.tone === "error";
+            const isSuccess = toast.tone === "success";
             return (
               <div
-                key={t.id}
+                key={toast.id}
                 className={`flex items-start gap-3 rounded-xl border p-3.5 shadow-lg backdrop-blur-sm ${
                   isError
                     ? "border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] text-[var(--sm-danger-text)]"
@@ -290,13 +330,15 @@ export default function App() {
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sm-accent)]" aria-hidden="true" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold">{t.title}</div>
-                  {t.message && <p className="mt-0.5 text-xs text-[var(--sm-muted)]">{t.message}</p>}
+                  <div className="text-xs font-semibold">{toast.title}</div>
+                  {toast.message && (
+                    <p className="mt-0.5 text-xs text-[var(--sm-muted)]">{toast.message}</p>
+                  )}
                 </div>
                 <button
                   type="button"
-                  onClick={() => dismissToast(t.id)}
-                  aria-label={`Dismiss notification: ${t.title}`}
+                  onClick={() => dismissToast(toast.id)}
+                  aria-label={t("app.dismissNotification", { title: toast.title })}
                   className="rounded-md p-1 text-[var(--sm-muted)] hover:bg-[var(--sm-surface-elevated)] hover:text-[var(--sm-text)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -307,5 +349,13 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <AppShell />
+    </I18nProvider>
   );
 }
