@@ -188,3 +188,24 @@ def test_api_gloss_sync_boundary_and_nlp_hardening(tmp_path: Path, shared_regist
     assert pred_data["sentence_boundary"] is True
     assert pred_data["completed_gloss_sequence"] == ["SHARE", "I", "SCREEN"]
     assert pred_data["gloss_sequence"] == []
+
+
+def test_preview_multimodal_landmarks_endpoint(tmp_path: Path, shared_registry):
+    client = _make_test_client(tmp_path, shared_registry)
+
+    assert client.post("/api/dataset/preview-multimodal", json={}).status_code == 400
+
+    blank = np.zeros((120, 160, 3), dtype=np.uint8)
+    ok, buf = cv2.imencode(".jpg", blank)
+    assert ok
+    b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+
+    resp = client.post("/api/dataset/preview-multimodal", json={"image": b64})
+    assert resp.status_code in (200, 503)
+    data = resp.get_json()
+    if resp.status_code == 200:
+        assert data["success"] is True
+        assert data["feature_dim"] == 227
+        assert data["hand_detected"] is False
+    else:
+        assert data["code"] == "EXTRACTOR_UNAVAILABLE"

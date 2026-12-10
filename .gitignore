@@ -29,3 +29,4 @@ pipeline/translation_history.json
 # SignBridge generated and locally downloaded data
 /data/multimodal_recordings/
 /data/isl_dictionary_raw/
+cv-module/models/v2/archive/**/*.joblib

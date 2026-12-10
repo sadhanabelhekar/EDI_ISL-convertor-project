@@ -155,30 +155,30 @@ class SignBridgePipeline:
     def check_dataset_hand(self, image_b64: str) -> dict[str, Any]:
         return self.collector.check_hand(image_b64=image_b64)
 
-def preview_multimodal_landmarks(self, image_b64: str) -> dict[str, Any]:
-    """Extract hand, face and pose landmarks without requiring trained models."""
-    if self.multimodal_extractor is None:
-        raise RuntimeError(
-            f"Multimodal extractor unavailable: "
-            f"{self.multimodal_error or 'not initialized'}"
-        )
+    def preview_multimodal_landmarks(self, image_b64: str) -> dict[str, Any]:
+        """Extract hand, face and pose landmarks without requiring trained models."""
+        if self.multimodal_extractor is None:
+            raise RuntimeError(
+                f"Multimodal extractor unavailable: "
+                f"{self.multimodal_error or 'not initialized'}"
+            )
 
-    from cv_service.landmarks import decode_base64_image
+        from cv_service.landmarks import decode_base64_image
 
-    frame = decode_base64_image(image_b64)
-    result = self.multimodal_extractor.extract_from_bgr(frame)
+        frame = decode_base64_image(image_b64)
+        result = self.multimodal_extractor.extract_from_bgr(frame)
 
-    return {
-        "success": True,
-        "hand_detected": result.hand_detected,
-        "num_hands": result.num_hands,
-        "landmarks_pixel": result.hand_landmarks_norm,
-        "face_detected": result.face_detected,
-        "pose_detected": result.pose_detected,
-        "face_landmarks_norm": result.face_landmarks_norm,
-        "pose_landmarks_norm": result.pose_landmarks_norm,
-        "feature_dim": result.feature_dim,
-    }
+        return {
+            "success": True,
+            "hand_detected": result.hand_detected,
+            "num_hands": result.num_hands,
+            "landmarks_pixel": result.hand_landmarks_norm,
+            "face_detected": result.face_detected,
+            "pose_detected": result.pose_detected,
+            "face_landmarks_norm": result.face_landmarks_norm,
+            "pose_landmarks_norm": result.pose_landmarks_norm,
+            "feature_dim": result.feature_dim,
+        }
 
     def list_dataset_samples(
         self, kind: str | None = None, target: str | None = None

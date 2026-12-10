@@ -8,6 +8,8 @@ const showPanelBtn = document.getElementById("showPanelBtn");
 const saveApiBtn = document.getElementById("saveApiBtn");
 const previewBtn = document.getElementById("previewBtn");
 const apiInput = document.getElementById("apiInput");
+const extIdCode = document.getElementById("extIdCode");
+const copyExtIdBtn = document.getElementById("copyExtIdBtn");
 
 const DEFAULT_API_BASE = "http://127.0.0.1:5000/api";
 const SUPPORTED_URL_PATTERNS = [/^https:\/\/meet\.google\.com\//i, /^https:\/\/[^/]+\.zoom\.us\//i];
@@ -93,6 +95,9 @@ async function checkBackendHealth() {
 async function initPopup() {
   const { apiBase } = await chrome.storage.local.get({ apiBase: DEFAULT_API_BASE });
   apiInput.value = apiBase || DEFAULT_API_BASE;
+  if (extIdCode && chrome?.runtime?.id) {
+    extIdCode.textContent = chrome.runtime.id;
+  }
 
   targetMeetingTab = await resolveMeetingTab();
   if (targetMeetingTab?.id) {
@@ -189,5 +194,16 @@ previewBtn.addEventListener("click", async () => {
 
 window.addEventListener("pagehide", stopPopupPreview);
 window.addEventListener("beforeunload", stopPopupPreview);
+
+copyExtIdBtn?.addEventListener("click", async () => {
+  const extId = chrome?.runtime?.id || "";
+  if (!extId) return;
+  try {
+    await navigator.clipboard.writeText(extId);
+    setStatus(`Copied ID (${extId}). Set SIGNBRIDGE_EXTENSION_ID before starting Flask.`, "success");
+  } catch {
+    setStatus(`Extension ID: ${extId}`, "info");
+  }
+});
 
 initPopup();

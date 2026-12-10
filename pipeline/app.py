@@ -22,20 +22,54 @@ from pipeline.routes import api_bp
 from pipeline.translator_pipeline import SignBridgePipeline
 
 
+def _read_dotenv_var(name: str) -> str:
+    env_path = PROJECT_ROOT / ".env"
+    if not env_path.exists():
+        return ""
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            if key.strip() == name:
+                return val.strip().strip('"').strip("'")
+    except OSError:
+        return ""
+    return ""
+
+
 def create_app(pipeline: SignBridgePipeline | None = None) -> Flask:
     """Create and configure the SignBridge Flask application."""
     app = Flask(__name__)
     # Bound request memory use; dataset recording requests may contain short frame batches.
     app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
     # The API receives webcam frames. Do not trust every Chrome extension ID:
-    # configure the installed extension's exact ID via SIGNBRIDGE_EXTENSION_ID.
-    extra = [o.strip() for o in os.environ.get("SIGNBRIDGE_CORS_ORIGINS", "").split(",") if o.strip()]
-    extension_id = os.environ.get("SIGNBRIDGE_EXTENSION_ID", "").strip()
+    # configure the installed extension's exact ID via SIGNBRIDGE_EXTENSION_ID (env or .env).
+    raw_extra = os.environ.get("SIGNBRIDGE_CORS_ORIGINS")
+    if raw_extra is None:
+        raw_extra = _read_dotenv_var("SIGNBRIDGE_CORS_ORIGINS")
+    extra = [o.strip() for o in (raw_extra or "").split(",") if o.strip()]
+
+    raw_ext = os.environ.get("SIGNBRIDGE_EXTENSION_ID")
+    if raw_ext is None:
+        raw_ext = _read_dotenv_var("SIGNBRIDGE_EXTENSION_ID")
     allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5000", "http://127.0.0.1:5000"]
-    if extension_id and len(extension_id) == 32 and all(ch in "abcdefghijklmnop" for ch in extension_id):
-        allowed_origins.append(f"chrome-extension://{extension_id}")
+    for ext_id in (raw_ext or "").split(","):
+        extension_id = ext_id.strip()
+        if extension_id and len(extension_id) == 32 and all(ch in "abcdefghijklmnop" for ch in extension_id):
+            allowed_origins.append(f"chrome-extension://{extension_id}")
     allowed_origins.extend(extra)
-    CORS(app, resources={r"/api/*": {"origins": allowed_origins}})
+    CORS(
+        app,
+        resources={
+            r"/api/*": {
+                "origins": allowed_origins,
+                "methods": ["GET", "POST", "DELETE", "OPTIONS"],
+                "allow_headers": ["Content-Type"],
+            }
+        },
+    )
 
     app.config["SIGNBRIDGE_PIPELINE"] = (
         pipeline if pipeline is not None else SignBridgePipeline()
