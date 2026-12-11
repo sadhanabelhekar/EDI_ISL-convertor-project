@@ -8,6 +8,7 @@ import {
   History,
   Info,
   MessageSquareText,
+  Quote,
   Sparkles,
   Video,
 } from "lucide-react";
@@ -22,8 +23,6 @@ export default function HomePage({
 }) {
   const { t } = useI18n();
   const isOnline = backendStatus?.status === "ok";
-  const wordCount = backendStatus?.models?.word_v2?.num_classes ?? 64;
-  const sentenceCount = backendStatus?.models?.sentence_v2?.num_classes ?? 16;
 
   const howSteps = [
     {
@@ -166,37 +165,18 @@ export default function HomePage({
           </div>
         </div>
 
-        {/* Verified Statistics Bar */}
-        <dl className="mt-7 grid grid-cols-1 gap-4 border-t border-[var(--sm-border-subtle)] pt-6 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] p-4">
-            <dt className="text-xs font-medium text-[var(--sm-muted)]">
-              {t("home.stats.wordsLabel")}
-            </dt>
-            <dd className="mt-1 text-lg font-bold text-[var(--sm-text)]">
-              {t("home.stats.wordsValue", { count: wordCount })}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] p-4">
-            <dt className="text-xs font-medium text-[var(--sm-muted)]">
-              {t("home.stats.sentencesLabel")}
-            </dt>
-            <dd className="mt-1 text-lg font-bold text-[var(--sm-text)]">
-              {t("home.stats.sentencesValue", { count: sentenceCount })}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] p-4">
-            <dt className="text-xs font-medium text-[var(--sm-muted)]">
-              {t("home.stats.backendLabel")}
-            </dt>
-            <dd
-              className={`mt-1 text-lg font-bold ${
-                isOnline ? "text-[var(--sm-success-text)]" : "text-[var(--sm-warn-text)]"
-              }`}
-            >
-              {isOnline ? t("home.stats.backendReady") : t("home.stats.backendOffline")}
-            </dd>
-          </div>
-        </dl>
+        {/* Inspiring Communication Quote Card */}
+        <figure className="mt-7 border-t border-[var(--sm-border-subtle)] pt-6">
+          <blockquote className="flex items-start gap-4 rounded-xl border border-[var(--sm-indigo-border)] border-l-4 border-l-[var(--sm-accent)] bg-[var(--sm-surface-alt)] px-5 py-4 shadow-xs">
+            <Quote
+              className="mt-0.5 h-6 w-6 shrink-0 text-[var(--sm-accent)]"
+              aria-hidden="true"
+            />
+            <p className="text-base font-medium italic leading-relaxed text-[var(--sm-text)] sm:text-lg">
+              &ldquo;{t("home.heroQuote")}&rdquo;
+            </p>
+          </blockquote>
+        </figure>
       </section>
 
       {/* How It Works */}

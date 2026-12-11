@@ -606,56 +606,6 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
               {t("live.modeSentence")} ({activeSentenceClasses.length || 16})
             </button>
           </div>
-
-          <div
-            role="group"
-            aria-label={t("live.modelGroupLabel")}
-            className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1 shadow-xs"
-          >
-            <button
-              type="button"
-              disabled={mode === "word" ? !multimodalWordReady : !multimodalSentReady}
-              onClick={() => setModelVersion("multimodal")}
-              aria-pressed={effectiveActiveVersion === "multimodal"}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                effectiveActiveVersion === "multimodal"
-                  ? "bg-[var(--sm-accent)] text-white"
-                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)] disabled:opacity-45"
-              }`}
-            >
-              <span>{t("live.modelMultimodal")}</span>
-              <span className="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
-                {t("live.modelMultimodalBeta")}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={!v2WordReady && !v2SentReady}
-              onClick={() => setModelVersion("v2")}
-              aria-pressed={effectiveActiveVersion === "v2"}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                effectiveActiveVersion === "v2"
-                  ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
-                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)] disabled:opacity-45"
-              }`}
-            >
-              {t("live.modelV2")}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModelVersion("v1")}
-              aria-pressed={effectiveActiveVersion === "v1"}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                effectiveActiveVersion === "v1"
-                  ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
-                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)]"
-              }`}
-            >
-              {t("live.modelV1")}
-            </button>
-          </div>
         </div>
       </div>
 

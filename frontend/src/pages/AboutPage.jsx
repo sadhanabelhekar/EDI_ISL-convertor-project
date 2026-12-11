@@ -164,25 +164,36 @@ export default function AboutPage() {
             <Users className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
             {t("about.teamTitle")}
           </h2>
-          <p className="mt-1 text-xs text-[var(--sm-muted)]">{t("about.teamSubtitle")}</p>
-          <div className="mt-4 space-y-3">
-            <div className="rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-indigo-text)]">
-                {t("about.team.r1Role")}
+
+          <div className="mt-4 space-y-4">
+            <div className="rounded-xl border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--sm-indigo-text)]">
+                {t("about.team.guideHeading")}
               </div>
-              <div className="mt-0.5 text-sm font-bold text-[var(--sm-text)]">
-                {t("about.team.r1Name")}
+              <div className="mt-1 text-sm font-bold text-[var(--sm-text)]">
+                Prof. Nagaraju Bogiri
               </div>
-              <div className="mt-0.5 text-xs text-[var(--sm-muted)]">{t("about.team.r1Note")}</div>
             </div>
-            <div className="rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sm-indigo-text)]">
-                {t("about.team.r2Role")}
+
+            <div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--sm-muted)]">
+                {t("about.team.devTeamHeading")}
               </div>
-              <div className="mt-0.5 text-sm font-bold text-[var(--sm-text)]">
-                {t("about.team.r2Name")}
-              </div>
-              <div className="mt-0.5 text-xs text-[var(--sm-muted)]">{t("about.team.r2Note")}</div>
+              <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {[
+                  "Sadhana Belhekar",
+                  "Shivani Bankar",
+                  "Jiya Barage",
+                  "Bhakti Patil",
+                ].map((member) => (
+                  <li
+                    key={member}
+                    className="rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] px-3.5 py-2.5 text-sm font-semibold text-[var(--sm-text)]"
+                  >
+                    {member}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
