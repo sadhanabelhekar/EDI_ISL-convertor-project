@@ -570,69 +570,29 @@ export default function CollectDataPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--sm-text)]">
-            {t("collect.title")}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--sm-muted)]">{t("collect.subtitle")}</p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleRetrain}
-            disabled={retraining || multimodalRetraining || backendStatus?.status !== "ok"}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--sm-primary-btn)] px-4 py-2 text-sm font-semibold text-[var(--sm-primary-text)] shadow-xs transition-colors hover:bg-[var(--sm-primary-btn-hover)] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Cpu className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`} aria-hidden="true" />
-            {retraining ? t("collect.retrainingV2") : t("collect.retrainV2")}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleMultimodalRetrain}
-            disabled={multimodalRetraining || retraining || backendStatus?.status !== "ok"}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] px-4 py-2 text-sm font-semibold text-[var(--sm-accent-text)] transition-colors hover:border-[var(--sm-accent)] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Cpu
-              className={`h-4 w-4 ${multimodalRetraining ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            <span>
-              {multimodalRetraining ? t("collect.trainingMultimodal") : t("collect.trainMultimodal")}
-            </span>
-            <span className="rounded bg-[var(--sm-accent)]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase">
-              {t("collect.multimodalBeta")}
-            </span>
-          </button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--sm-text)]">
+          {t("collect.title")}
+        </h1>
+        <p className="mt-1 text-sm text-[var(--sm-muted)]">{t("collect.subtitle")}</p>
       </div>
 
-      {/* Consent / Local Data Handling & Quick Guide */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="sm-card rounded-xl border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] p-4">
-          <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sm-indigo-text)]">
-            <ShieldCheck className="h-4 w-4 text-[var(--sm-success)]" aria-hidden="true" />
-            {t("collect.consentTitle")}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--sm-text)]">
-            {t("collect.consentBody")}
-          </p>
-        </section>
-
-        <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-xs">
-          <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sm-text)]">
-            <Info className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
-            {t("collect.instructionsTitle")}
-          </h2>
-          <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs text-[var(--sm-muted)]">
-            <li>{t("collect.instructionsStep1")}</li>
-            <li>{t("collect.instructionsStep2")}</li>
-            <li>{t("collect.instructionsStep3")}</li>
-          </ol>
-        </section>
-      </div>
+      {/* Quick Recording Guide + Essential Local Consent Note */}
+      <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-xs">
+        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sm-text)]">
+          <Info className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+          {t("collect.instructionsTitle")}
+        </h2>
+        <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-[var(--sm-muted)]">
+          <li>{t("collect.instructionsStep1")}</li>
+          <li>{t("collect.instructionsStep2")}</li>
+          <li>{t("collect.instructionsStep3")}</li>
+        </ol>
+        <p className="mt-3 flex items-start gap-1.5 border-t border-[var(--sm-border-subtle)] pt-2.5 text-[11px] text-[var(--sm-muted)]">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--sm-success)]" aria-hidden="true" />
+          <span>{t("collect.consentBody")}</span>
+        </p>
+      </section>
 
       {error && (
         <div

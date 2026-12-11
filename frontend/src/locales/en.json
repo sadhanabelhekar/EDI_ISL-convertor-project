@@ -144,6 +144,7 @@
     "ctaContribute": "Contribute Signs",
     "ctaAbout": "How Samwaad Works & Scope",
     "heroImgAlt": "Illustration of two people communicating, one signing and the other listening with an English speech bubble",
+    "heroQuote": "Every sign deserves to be understood, and every voice deserves to be heard.",
     "stats": {
       "wordsLabel": "Supported ISL Words",
       "wordsValue": "{{count}} Words",
@@ -339,7 +340,7 @@
     "recordWord": "Record Word (3s timer)",
     "recordSentence": "Record Sentence (3s timer)",
     "discardLast": "Discard Last",
-    "inventoryTitle": "Hand-only V2 Dataset Coverage",
+    "inventoryTitle": "ISL Sign Collection Overview",
     "refresh": "Refresh",
     "inventoryNote": "Displays the existing V2 dataset counts. Multimodal takes are stored separately and excluded from these totals.",
     "wordClasses": "Word Classes",
@@ -404,15 +405,10 @@
       "l3Title": "Privacy Scope:",
       "l3Body": "Webcam frames are processed on the connected local Flask backend during active sessions; saved history stores only text/gloss entries in local history storage, and extension capture targets your local webcam feed without recording remote participants."
     },
-    "teamTitle": "Team & Academic Mentorship",
-    "teamSubtitle": "Contributors guiding the Samwaad engineering, dataset curation, and accessibility experience.",
+    "teamTitle": "Team & Project Guide",
     "team": {
-      "r1Role": "Student Developer Team",
-      "r1Name": "EDI Project Contributors (Placeholder – add member names)",
-      "r1Note": "Computer Vision, NLP Rules, React UI, and Chrome Extension Integration",
-      "r2Role": "Project Guide / Mentor",
-      "r2Name": "Faculty Mentor (Placeholder – add mentor name & department)",
-      "r2Note": "Academic review, milestone evaluation, and accessibility guidance"
+      "guideHeading": "Project Guide",
+      "devTeamHeading": "Development Team"
     },
     "ackTitle": "Acknowledgements & External References",
     "ackIslrtcTitle": "ISLRTC Official Portal",
