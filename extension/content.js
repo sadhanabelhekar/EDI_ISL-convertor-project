@@ -302,6 +302,52 @@
         color: #CBD5E1;
         line-height: 1.4;
       }
+      .sb-status-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .sb-stat {
+        border: 1px solid #2B356B;
+        background: #151B45;
+        border-radius: 8px;
+        padding: 5px 8px;
+      }
+      .sb-stat-label {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #94A3B8;
+      }
+      .sb-stat-val {
+        font-size: 11px;
+        font-weight: 600;
+        color: #F5EFE6;
+        margin-top: 1px;
+      }
+      .sb-stat-val.is-active {
+        color: #86EFAC;
+      }
+      .sb-stat-val.is-speaking {
+        color: #FDBA74;
+      }
+      .sb-stat-val.is-error {
+        color: #FECDD3;
+      }
+      .sb-audio-box {
+        border: 1px solid #2B356B;
+        background: #151B45;
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+      .sb-spoken-text {
+        font-size: 12px;
+        font-weight: 600;
+        color: #E2E8F0;
+        line-height: 1.4;
+        min-height: 18px;
+      }
     </style>
 
     <div id="panel" class="sb-panel">
@@ -333,7 +379,7 @@
       <div id="body" class="sb-body">
         <div class="sb-row">
           <button id="toggleBtn" type="button" class="sb-btn primary" style="flex: 1;">
-            Start Translation
+            Start Speaking
           </button>
           <select id="modeSelect" class="sb-select" aria-label="Recognition mode">
             <option value="word">Word+NLP</option>
@@ -346,8 +392,26 @@
         </div>
 
         <div id="activeModelPill" class="sb-model-pill">Active Model: Auto (checking backend)</div>
+        <div class="sb-status-grid" aria-label="Live translation and audio status">
+          <div class="sb-stat">
+            <div class="sb-stat-label">Camera</div>
+            <div id="camStatusVal" class="sb-stat-val">Off</div>
+          </div>
+          <div class="sb-stat">
+            <div class="sb-stat-label">Continuous Mode</div>
+            <div id="transStatusVal" class="sb-stat-val">Stopped</div>
+          </div>
+          <div class="sb-stat">
+            <div class="sb-stat-label">Audio Output</div>
+            <div id="audioStatusVal" class="sb-stat-val">Laptop Speaker</div>
+          </div>
+          <div class="sb-stat">
+            <div class="sb-stat-label">TTS Playback</div>
+            <div id="ttsStatusVal" class="sb-stat-val">Idle</div>
+          </div>
+        </div>
         <div id="statusText" class="sb-status" role="status" aria-live="polite">
-          Disabled. Click Start Translation to begin.
+          Ready. Click Start Speaking to begin continuous sign-to-speech.
         </div>
 
         <div class="sb-video-wrap">
@@ -361,13 +425,30 @@
         </div>
 
         <div class="sb-box">
-          <div class="sb-label">English Sentence</div>
+          <div class="sb-label">Current Recognized Sentence</div>
           <div id="sentenceText" class="sb-sentence" aria-live="polite">—</div>
+        </div>
+
+        <div class="sb-box">
+          <div class="sb-label">Last Spoken Sentence</div>
+          <div id="lastSpokenText" class="sb-spoken-text" aria-live="polite">—</div>
         </div>
 
         <div id="prevBox" class="sb-prev-box">
           <div class="sb-label" style="color: #86EFAC;">Previous Sentence (Preserved)</div>
           <div id="prevSentenceText" class="sb-prev-text">—</div>
+        </div>
+
+        <div class="sb-audio-box">
+          <div class="sb-row" style="margin-bottom: 5px;">
+            <span class="sb-label" style="margin-bottom: 0;">Audio Output</span>
+            <select id="audioOutputSelect" class="sb-select" aria-label="Audio output mode">
+              <option value="laptop_speaker">Laptop Speaker</option>
+            </select>
+          </div>
+          <div class="sb-note">
+            Keep your laptop speakers at a suitable volume and make sure Google Meet is using a microphone that can capture the speaker output.
+          </div>
         </div>
 
         <div class="sb-actions">
@@ -397,8 +478,8 @@
 
         <div class="sb-note">
           Sign recognition uses your local webcam via the local Samwaad Flask API.
-          Stops automatically when hidden or switching tabs. Independent student prototype:
-          always confirm important messages.
+          Stays active across tab switches until you click Stop Speaking or close this meeting tab.
+          Independent student prototype: always confirm important messages.
         </div>
       </div>
     </div>
@@ -431,8 +512,14 @@
   const confPill = shadow.getElementById("confPill");
   const glossContainer = shadow.getElementById("glossContainer");
   const sentenceText = shadow.getElementById("sentenceText");
+  const lastSpokenText = shadow.getElementById("lastSpokenText");
   const prevBox = shadow.getElementById("prevBox");
   const prevSentenceText = shadow.getElementById("prevSentenceText");
+  const camStatusVal = shadow.getElementById("camStatusVal");
+  const transStatusVal = shadow.getElementById("transStatusVal");
+  const audioStatusVal = shadow.getElementById("audioStatusVal");
+  const ttsStatusVal = shadow.getElementById("ttsStatusVal");
+  const audioOutputSelect = shadow.getElementById("audioOutputSelect");
   const speakBtn = shadow.getElementById("speakBtn");
   const stopSpeechBtn = shadow.getElementById("stopSpeechBtn");
   const copyBtn = shadow.getElementById("copyBtn");
@@ -442,6 +529,8 @@
   const hearLive = shadow.getElementById("hearLive");
 
   let enabled = false;
+  let starting = false;
+  let sessionEpoch = 0;
   let stream = null;
   let pollTimer = null;
   let inFlight = false;
@@ -449,8 +538,17 @@
   let cachedHealth = null;
   let lastGlossKey = "";
   let lastSentenceKey = "";
+  let lastBoundarySignature = "";
   let consecutiveErrors = 0;
   const captureCanvas = document.createElement("canvas");
+
+  // Sequential TTS queue state (Laptop Speaker output)
+  const speechQueue = [];
+  let isSpeaking = false;
+  let currentlySpeaking = "";
+  let lastSpokenSentence = "";
+  let speechEpoch = 0;
+  let speechWatchdog = null;
 
   function isExtensionContextValid() {
     return typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
@@ -512,45 +610,193 @@
     }
   }
 
-  function clearSpeech() {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+  function updatePanelIndicators({ cam, trans, tts } = {}) {
+    if (cam !== undefined && camStatusVal) {
+      camStatusVal.textContent = cam;
+      camStatusVal.classList.toggle("is-active", cam === "Active");
+      camStatusVal.classList.toggle("is-error", cam === "Error");
+    }
+    if (trans !== undefined && transStatusVal) {
+      transStatusVal.textContent = trans;
+      transStatusVal.classList.toggle("is-active", trans === "Active");
+      transStatusVal.classList.toggle("is-error", trans === "Error");
+    }
+    if (tts !== undefined && ttsStatusVal) {
+      ttsStatusVal.textContent = tts;
+      ttsStatusVal.classList.toggle("is-speaking", tts.startsWith("Speaking") || tts.startsWith("Queued"));
+      ttsStatusVal.classList.toggle("is-error", tts.startsWith("Error"));
+    }
+    if (audioStatusVal && audioOutputSelect) {
+      audioStatusVal.textContent =
+        audioOutputSelect.value === "laptop_speaker" ? "Laptop Speaker" : "Laptop Speaker";
     }
   }
 
+  function normalizeSpeechText(text) {
+    return String(text || "").replace(/\s+/g, " ").trim();
+  }
+
+  function clearSpeech(statusLabel = "Idle") {
+    speechEpoch += 1;
+    speechQueue.length = 0;
+    if (speechWatchdog) {
+      clearTimeout(speechWatchdog);
+      speechWatchdog = null;
+    }
+    isSpeaking = false;
+    currentlySpeaking = "";
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore speechSynthesis cancel failures
+      }
+    }
+    updatePanelIndicators({ tts: statusLabel });
+  }
+
+  async function processSpeechQueue() {
+    if (isSpeaking || speechQueue.length === 0) {
+      if (!isSpeaking) {
+        updatePanelIndicators({ tts: "Idle" });
+      }
+      return;
+    }
+
+    const nextText = speechQueue.shift();
+    if (!nextText) {
+      processSpeechQueue();
+      return;
+    }
+
+    isSpeaking = true;
+    currentlySpeaking = nextText;
+    lastSpokenSentence = nextText;
+    if (lastSpokenText) {
+      lastSpokenText.textContent = nextText;
+    }
+
+    const myEpoch = speechEpoch;
+    const queuedSuffix = speechQueue.length > 0 ? ` (${speechQueue.length} queued)` : "";
+    updatePanelIndicators({ tts: `Speaking...${queuedSuffix}` });
+
+    const finishUtterance = (hadError = false) => {
+      if (myEpoch !== speechEpoch) return;
+      if (speechWatchdog) {
+        clearTimeout(speechWatchdog);
+        speechWatchdog = null;
+      }
+      isSpeaking = false;
+      currentlySpeaking = "";
+      if (speechQueue.length > 0) {
+        processSpeechQueue();
+      } else {
+        updatePanelIndicators({ tts: hadError ? "Error (Idle)" : "Idle" });
+      }
+    };
+
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+      try {
+        const utterance = new SpeechSynthesisUtterance(nextText);
+        utterance.onend = () => finishUtterance(false);
+        utterance.onerror = (event) => {
+          const errCode = event?.error || "";
+          if (errCode === "canceled" || errCode === "interrupted") {
+            return;
+          }
+          setStatus("Browser speech error; continuing queue.", true);
+          finishUtterance(true);
+        };
+        const maxWaitMs = Math.max(4500, nextText.length * 140);
+        speechWatchdog = setTimeout(() => finishUtterance(false), maxWaitMs);
+        window.speechSynthesis.speak(utterance);
+        return;
+      } catch {
+        // Fall through to backend TTS if browser speech throws
+      }
+    }
+
+    try {
+      await apiCall("/speak", "POST", { text: nextText });
+      finishUtterance(false);
+    } catch {
+      setStatus("Speech output failed.", true);
+      finishUtterance(true);
+    }
+  }
+
+  function enqueueSpeech(rawText, { force = false } = {}) {
+    const text = normalizeSpeechText(rawText);
+    if (!text || text === "—") return false;
+
+    const lastQueued = speechQueue.length > 0 ? speechQueue[speechQueue.length - 1] : "";
+    if (text === currentlySpeaking || text === lastQueued) {
+      return false;
+    }
+
+    speechQueue.push(text);
+    if (isSpeaking) {
+      updatePanelIndicators({ tts: `Speaking... (${speechQueue.length} queued)` });
+    } else {
+      updatePanelIndicators({ tts: `Queued (${speechQueue.length})` });
+      processSpeechQueue();
+    }
+    return true;
+  }
+
+  function getLoopDelayMs() {
+    const baseDelay = modeSelect.value === "sentence" ? 160 : 280;
+    if (consecutiveErrors <= 0) return baseDelay;
+    return Math.min(2500, baseDelay + consecutiveErrors * 350);
+  }
+
+  function scheduleNextCapture(myEpoch, delayMs) {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+    if (!enabled || myEpoch !== sessionEpoch) return;
+    pollTimer = setTimeout(() => captureLoop(myEpoch), delayMs);
+  }
+
   async function stopTranslation(customMessage = "Translation stopped.") {
+    sessionEpoch += 1;
     enabled = false;
+    starting = false;
     inFlight = false;
     consecutiveErrors = 0;
-    toggleBtn.textContent = "Start Translation";
+    lastBoundarySignature = "";
+    toggleBtn.textContent = "Start Speaking";
     toggleBtn.classList.add("primary");
     toggleBtn.classList.remove("danger");
 
     if (pollTimer) {
-      clearInterval(pollTimer);
+      clearTimeout(pollTimer);
       pollTimer = null;
     }
     if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
+      stream.getTracks().forEach((t) => {
+        t.onended = null;
+        t.stop();
+      });
       stream = null;
     }
     video.srcObject = null;
     confPill.textContent = "Conf: —";
-    clearSpeech();
+    clearSpeech("Stopped");
+    apiCall("/speak/stop", "POST", {}).catch(() => {});
+    updatePanelIndicators({ cam: "Off", trans: "Stopped" });
     setStatus(customMessage, false);
   }
 
-  async function captureLoop() {
-    if (!enabled || inFlight) return;
+  async function captureLoop(myEpoch = sessionEpoch) {
+    if (!enabled || myEpoch !== sessionEpoch || inFlight) return;
     if (!isExtensionContextValid()) {
       await stopTranslation("Extension disconnected. Reload tab to resume.");
       return;
     }
-    if (document.hidden) {
-      await stopTranslation("Paused & released camera on tab switch.");
-      return;
-    }
     if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+      scheduleNextCapture(myEpoch, 200);
       return;
     }
 
@@ -561,10 +807,14 @@
       captureCanvas.width = targetW;
       captureCanvas.height = Math.max(1, Math.round(video.videoHeight * scale));
       const ctx = captureCanvas.getContext("2d");
-      if (!ctx) return;
+      if (!ctx) {
+        scheduleNextCapture(myEpoch, getLoopDelayMs());
+        return;
+      }
       ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
       dataUrl = captureCanvas.toDataURL("image/jpeg", 0.75);
     } catch {
+      scheduleNextCapture(myEpoch, getLoopDelayMs());
       return;
     }
 
@@ -596,6 +846,7 @@
         }
       }
 
+      if (!enabled || myEpoch !== sessionEpoch) return;
       consecutiveErrors = 0;
 
       const activeUsed = pred.model_version || versionSelect.value;
@@ -615,26 +866,33 @@
           Array.isArray(pred.completed_gloss_sequence) &&
           pred.completed_gloss_sequence.length > 0
         ) {
-          let preservedText = currentSentence;
-          if (!preservedText) {
+          const boundarySig = pred.completed_gloss_sequence.join("|");
+          if (boundarySig !== lastBoundarySignature) {
+            lastBoundarySignature = boundarySig;
+            let preservedText = "";
             try {
               const prevTr = await apiCall("/translate", "POST", {
                 gloss_sequence: pred.completed_gloss_sequence,
-                save_history: false,
+                save_history: true,
                 source: "extension",
               });
-              preservedText = prevTr.text || pred.completed_gloss_sequence.join(" ");
+              if (!enabled || myEpoch !== sessionEpoch) return;
+              preservedText = prevTr.text || currentSentence || pred.completed_gloss_sequence.join(" ");
             } catch {
-              preservedText = pred.completed_gloss_sequence.join(" ");
+              if (!enabled || myEpoch !== sessionEpoch) return;
+              preservedText = currentSentence || pred.completed_gloss_sequence.join(" ");
             }
+            prevSentenceText.textContent = preservedText;
+            prevBox.classList.add("is-visible");
+            enqueueSpeech(preservedText);
           }
-          prevSentenceText.textContent = preservedText;
-          prevBox.classList.add("is-visible");
 
           lastGlossKey = "";
           currentSentence = "";
           sentenceText.textContent = "—";
           renderGlosses(pred.gloss_sequence || []);
+        } else if (!pred.sentence_boundary) {
+          lastBoundarySignature = "";
         }
 
         if (Array.isArray(pred.gloss_sequence)) {
@@ -643,13 +901,20 @@
             lastGlossKey = nextKey;
             renderGlosses(pred.gloss_sequence);
             if (pred.gloss_sequence.length > 0) {
-              const tr = await apiCall("/translate", "POST", {
-                gloss_sequence: pred.gloss_sequence,
-                save_history: false,
-                source: "extension",
-              });
-              currentSentence = tr.text || "";
-              sentenceText.textContent = currentSentence || "—";
+              try {
+                const tr = await apiCall("/translate", "POST", {
+                  gloss_sequence: pred.gloss_sequence,
+                  save_history: false,
+                  source: "extension",
+                });
+                if (!enabled || myEpoch !== sessionEpoch) return;
+                currentSentence = tr.text || "";
+                sentenceText.textContent = currentSentence || "—";
+              } catch {
+                if (!enabled || myEpoch !== sessionEpoch) return;
+                currentSentence = pred.gloss_sequence.join(" ");
+                sentenceText.textContent = currentSentence || "—";
+              }
             } else if (!pred.sentence_boundary) {
               currentSentence = "";
               sentenceText.textContent = "—";
@@ -664,47 +929,81 @@
           lastSentenceKey = formatted;
           currentSentence = formatted;
           sentenceText.textContent = currentSentence;
+          enqueueSpeech(formatted);
         }
       }
     } catch (err) {
+      if (!enabled || myEpoch !== sessionEpoch) return;
       consecutiveErrors += 1;
-      setStatus(`Backend error: ${err.message}`, true);
-      if (/reloaded|disconnected/i.test(err.message || "") || consecutiveErrors >= 4) {
-        await stopTranslation(`Stopped after backend error: ${err.message}`);
+      if (/reloaded|disconnected/i.test(err.message || "")) {
+        await stopTranslation(`Stopped: ${err.message}`);
+        return;
       }
+      setStatus(`Temporary backend error (retrying): ${err.message}`, true);
     } finally {
-      inFlight = false;
+      if (myEpoch === sessionEpoch) {
+        inFlight = false;
+        if (enabled) {
+          scheduleNextCapture(myEpoch, getLoopDelayMs());
+        }
+      }
     }
   }
 
   async function startTranslation() {
-    if (enabled) return;
+    if (enabled || starting) return;
+    starting = true;
+    const myEpoch = ++sessionEpoch;
     try {
       setStatus("Checking backend and camera...", false);
+      updatePanelIndicators({ cam: "Requesting...", trans: "Starting...", tts: "Idle" });
       cachedHealth = await apiCall("/health", "GET");
+      if (myEpoch !== sessionEpoch) return;
       resolveEffectiveVersion(cachedHealth);
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Webcam API is unavailable in this page context.");
       }
 
-      stream = await navigator.mediaDevices.getUserMedia({
+      const nextStream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
         audio: false,
       });
+      if (myEpoch !== sessionEpoch) {
+        nextStream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      stream = nextStream;
+      stream.getTracks().forEach((track) => {
+        track.onended = () => {
+          if (enabled && myEpoch === sessionEpoch) {
+            stopTranslation("Camera disconnected.");
+            updatePanelIndicators({ cam: "Error", trans: "Stopped" });
+          }
+        };
+      });
       video.srcObject = stream;
       await video.play();
+      if (myEpoch !== sessionEpoch) return;
 
       enabled = true;
+      starting = false;
       consecutiveErrors = 0;
-      toggleBtn.textContent = "Stop Translation";
+      lastSpokenSentence = "";
+      lastBoundarySignature = "";
+      toggleBtn.textContent = "Stop Speaking";
       toggleBtn.classList.remove("primary");
       toggleBtn.classList.add("danger");
-      setStatus("Active: show ISL signs to webcam.", false);
-      pollTimer = setInterval(captureLoop, modeSelect.value === "sentence" ? 160 : 280);
+      updatePanelIndicators({ cam: "Active", trans: "Active", tts: "Idle" });
+      setStatus("Continuous speaking active: show ISL signs, pause briefly to speak.", false);
+      scheduleNextCapture(myEpoch, 0);
     } catch (err) {
-      await stopTranslation(`Cannot start: ${err.message}`);
-      setStatus(`Cannot start: ${err.message}`, true);
+      starting = false;
+      if (myEpoch === sessionEpoch) {
+        await stopTranslation(`Cannot start: ${err.message}`);
+        updatePanelIndicators({ cam: "Error", trans: "Stopped" });
+        setStatus(`Cannot start: ${err.message}`, true);
+      }
     }
   }
 
@@ -731,9 +1030,8 @@
     } catch {
       // ignore if backend offline
     }
-    if (enabled && pollTimer) {
-      clearInterval(pollTimer);
-      pollTimer = setInterval(captureLoop, modeSelect.value === "sentence" ? 160 : 280);
+    if (enabled) {
+      scheduleNextCapture(sessionEpoch, 0);
     }
   });
 
@@ -791,18 +1089,9 @@
       // History is best effort; speaking must not depend on it.
     }
 
-    // Browser speech first: works on every OS and needs no server-side audio device.
-    if ("speechSynthesis" in window) {
-      clearSpeech();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(currentSentence));
-      setStatus("Speaking via browser speech...", false);
-      return;
-    }
-    try {
-      await apiCall("/speak", "POST", { text: currentSentence });
-      setStatus("Speaking sentence...", false);
-    } catch {
-      setStatus("Speech output failed.", true);
+    const queued = enqueueSpeech(currentSentence, { force: true });
+    if (queued) {
+      setStatus("Speaking via Laptop Speaker...", false);
     }
   });
 
@@ -907,13 +1196,13 @@
   });
 
   stopSpeechBtn.addEventListener("click", async () => {
-    clearSpeech();
+    clearSpeech("Stopped");
     try {
       await apiCall("/speak/stop", "POST", {});
     } catch {
       // ignore
     }
-    setStatus("Speech stopped.", false);
+    setStatus("Speech stopped and queue cleared.", false);
   });
 
   minBtn.addEventListener("click", () => {
@@ -960,17 +1249,15 @@
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("mouseup", onMouseUp);
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && enabled) {
-      stopTranslation("Paused & released camera when switching tabs.");
-    }
-  });
-
   hideBtn.addEventListener("click", () => stopHearing());
 
   const cleanupOnUnload = () => {
+    sessionEpoch += 1;
+    enabled = false;
+    starting = false;
+    inFlight = false;
     if (pollTimer) {
-      clearInterval(pollTimer);
+      clearTimeout(pollTimer);
       pollTimer = null;
     }
     if (stream) {

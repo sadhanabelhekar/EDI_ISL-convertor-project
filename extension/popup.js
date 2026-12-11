@@ -141,10 +141,10 @@ showPanelBtn.addEventListener("click", async () => {
 
 startTransBtn.addEventListener("click", async () => {
   try {
-    setStatus("Starting live translation in meeting tab...");
+    setStatus("Starting continuous sign-to-speech in meeting tab...");
     const resp = await ensureAndMessageTab({ type: "SIGNBRIDGE_START" });
     updateLiveStateUI(resp);
-    setStatus("Live translation started in meeting tab.", "success");
+    setStatus("Continuous sign-to-speech started in meeting tab.", "success");
   } catch (err) {
     setStatus(err.message, "error");
   }
@@ -154,7 +154,7 @@ stopTransBtn.addEventListener("click", async () => {
   try {
     const resp = await ensureAndMessageTab({ type: "SIGNBRIDGE_STOP" });
     updateLiveStateUI(resp);
-    setStatus("Live translation stopped.", "info");
+    setStatus("Continuous sign-to-speech stopped.", "info");
   } catch (err) {
     setStatus(err.message, "error");
   }
