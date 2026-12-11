@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { AlertCircle, History, RefreshCw, Trash2, Volume2 } from "lucide-react";
+import { AlertCircle, ArrowRight, RefreshCw, Trash2, Volume2 } from "lucide-react";
 import { api } from "../api";
+import { useI18n } from "../i18n/I18nContext";
 
 export default function HistoryPage({
   historyItems,
@@ -9,7 +10,9 @@ export default function HistoryPage({
   onRefresh,
   onCleared,
   onNotify,
+  onStartTranslating,
 }) {
+  const { t } = useI18n();
   const [clearing, setClearing] = useState(false);
   const [actionError, setActionError] = useState("");
 
@@ -58,33 +61,38 @@ export default function HistoryPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
-            Translation History
-          </h1>
-          <p className="mt-1 text-sm text-[#94A3B8]">
-            Saved ISL gloss sequences and translated English outputs from Live Translate or Extension.
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--sm-text)]">
+              {t("history.title")}
+            </h1>
+            {historyItems.length > 0 && (
+              <span className="rounded-full border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sm-indigo-text)]">
+                {t("history.countBadge", { count: historyItems.length })}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-[var(--sm-muted)]">{t("history.subtitle")}</p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2E415E] bg-[#1D2A3D] px-3.5 py-2 text-sm font-medium text-[#F8FAFC] transition-colors hover:bg-[#24344B] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--sm-text)] transition-colors hover:border-[var(--sm-accent)] hover:bg-[var(--sm-surface-alt)] disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? t("history.refreshing") : t("history.refresh")}
           </button>
 
           <button
             type="button"
             onClick={handleClear}
             disabled={clearing || historyItems.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] px-3.5 py-2 text-sm font-semibold text-[var(--sm-danger-text)] transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            {clearing ? "Clearing..." : "Clear History"}
+            {clearing ? t("history.clearing") : t("history.clearHistory")}
           </button>
         </div>
       </div>
@@ -92,9 +100,9 @@ export default function HistoryPage({
       {(error || actionError) && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 p-4 text-sm text-rose-100"
+          className="flex items-start gap-3 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] p-4 text-sm text-[var(--sm-danger-text)]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error || actionError}</span>
         </div>
       )}
@@ -102,74 +110,98 @@ export default function HistoryPage({
       {loading && historyItems.length === 0 ? (
         <div
           aria-busy="true"
-          className="sb-card rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-10 text-center"
+          className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-10 text-center shadow-xs"
         >
-          <RefreshCw className="mx-auto h-6 w-6 animate-spin text-[#14B8A6]" aria-hidden="true" />
-          <p className="mt-3 text-sm font-medium text-[#F8FAFC]">Loading translation history...</p>
+          <RefreshCw
+            className="mx-auto h-6 w-6 animate-spin text-[var(--sm-accent)]"
+            aria-hidden="true"
+          />
+          <p className="mt-3 text-sm font-medium text-[var(--sm-text)]">{t("history.loading")}</p>
         </div>
       ) : historyItems.length === 0 ? (
-        <div className="sb-card rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-10 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[#2E415E] bg-[#142033]">
-            <History className="h-5 w-5 text-[#94A3B8]" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-sm font-semibold text-[#F8FAFC]">No saved translations yet</p>
-          <p className="mt-1 text-xs text-[#94A3B8]">
-            Recognize signs on Live Translate and click Save to store completed sentences here.
+        <div className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-8 text-center shadow-xs sm:p-10">
+          <img
+            src="/images/empty-states/history-empty.svg"
+            alt={t("history.emptyAlt")}
+            data-samwaad-illustration="true"
+            className="mx-auto mb-4 h-40 w-auto object-contain"
+          />
+          <h2 className="text-base font-bold text-[var(--sm-text)]">{t("history.emptyTitle")}</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--sm-muted)]">
+            {t("history.emptyDesc")}
           </p>
+          {onStartTranslating && (
+            <button
+              type="button"
+              onClick={onStartTranslating}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--sm-primary-btn)] px-5 py-2.5 text-sm font-semibold text-[var(--sm-primary-text)] transition-colors hover:bg-[var(--sm-primary-btn-hover)]"
+            >
+              {t("history.emptyCta")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
       ) : (
         <div
           tabIndex={0}
           role="region"
           aria-labelledby="history-table-caption"
-          className="table-wrapper shadow-md"
+          className="table-wrapper shadow-xs"
         >
           <table className="history-table">
             <caption id="history-table-caption" className="sr-only">
-              Saved Indian Sign Language to English translation history
+              {t("history.tableCaption")}
             </caption>
             <thead>
-              <tr className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-                <th scope="col">Date &amp; Time</th>
-                <th scope="col">Recognized Words</th>
-                <th scope="col">Final English Output</th>
-                <th scope="col">Source</th>
-                <th scope="col">Audio</th>
+              <tr className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
+                <th scope="col">{t("history.colDate")}</th>
+                <th scope="col">{t("history.colWords")}</th>
+                <th scope="col">{t("history.colOutput")}</th>
+                <th scope="col">{t("history.colSource")}</th>
+                <th scope="col">{t("history.colAudio")}</th>
               </tr>
             </thead>
-            <tbody className="text-[#CBD5E1]">
+            <tbody className="text-[var(--sm-text)]">
               {historyItems.map((item) => (
-                <tr key={item.id} className="transition-colors hover:bg-[#23334B]/70">
-                  <th scope="row" className="whitespace-nowrap font-normal text-[#94A3B8]">
+                <tr key={item.id} className="transition-colors hover:bg-[var(--sm-surface-alt)]">
+                  <th
+                    scope="row"
+                    className="whitespace-nowrap text-xs font-medium text-[var(--sm-muted)]"
+                  >
                     {formatDate(item.timestamp)}
                   </th>
-                  <td data-label="Recognized Words">
+                  <td data-label={t("history.colWords")}>
                     <div className="flex flex-wrap gap-1.5">
                       {(item.gloss_sequence || []).map((tok, idx) => (
                         <span
                           key={`${item.id}-${idx}`}
-                          className="rounded-md border border-[#14B8A6]/35 bg-[#142033] px-2 py-0.5 font-mono text-xs font-medium text-[#5EEAD4]"
+                          className="rounded-md border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--sm-indigo-text)]"
                         >
                           {tok}
                         </span>
                       ))}
                     </div>
                   </td>
-                  <td data-label="Final English Output" className="font-semibold text-[#F8FAFC]">
+                  <td data-label={t("history.colOutput")} className="text-base font-semibold text-[var(--sm-text)]">
                     {item.text}
                   </td>
-                  <td data-label="Source" className="whitespace-nowrap font-mono text-xs text-[#94A3B8]">
-                    {item.source || "web"}
+                  <td
+                    data-label={t("history.colSource")}
+                    className="whitespace-nowrap font-mono text-xs text-[var(--sm-muted)]"
+                  >
+                    <span className="rounded-md border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-2 py-0.5">
+                      {item.source || "web"}
+                    </span>
                   </td>
-                  <td data-label="Audio">
+                  <td data-label={t("history.colAudio")}>
                     <button
                       type="button"
                       onClick={() => handleSpeak(item.text)}
-                      aria-label={`Speak sentence: ${item.text}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E415E] bg-[#142033] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] transition-colors hover:border-[#6366F1] hover:bg-[#6366F1]/20"
+                      aria-label={t("history.speakAria", { text: item.text })}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[var(--sm-text)] transition-colors hover:border-[var(--sm-accent)] hover:bg-[var(--sm-accent-bg)]"
                     >
-                      <Volume2 className="h-3.5 w-3.5 text-[#14B8A6]" aria-hidden="true" />
-                      Speak
+                      <Volume2 className="h-3.5 w-3.5 text-[var(--sm-accent)]" aria-hidden="true" />
+                      {t("history.speak")}
                     </button>
                   </td>
                 </tr>

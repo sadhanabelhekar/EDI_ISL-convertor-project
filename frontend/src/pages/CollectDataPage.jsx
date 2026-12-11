@@ -8,11 +8,14 @@ import {
   Cpu,
   Database,
   Hand,
+  Info,
   RefreshCw,
+  ShieldCheck,
   Trash2,
   Video,
 } from "lucide-react";
 import { api } from "../api";
+import { useI18n } from "../i18n/I18nContext";
 import {
   captureVideoFrameDataUrl,
   drawMultimodalLandmarks,
@@ -24,6 +27,7 @@ export default function CollectDataPage({
   onModelsRetrained,
   onNotify,
 }) {
+  const { t } = useI18n();
   const videoRef = useRef(null);
   const overlayCanvasRef = useRef(null);
   const captureCanvasRef = useRef(null);
@@ -568,105 +572,104 @@ export default function CollectDataPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
-            ISL Dataset Collector &amp; Model Training
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--sm-text)]">
+            {t("collect.title")}
           </h1>
-
-          <p className="mt-1 text-sm text-[#94A3B8]">
-            Collect genuine ISL recordings and train separate hand-only
-            and multimodal models.
-          </p>
+          <p className="mt-1 text-sm text-[var(--sm-muted)]">{t("collect.subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={handleRetrain}
-            disabled={
-              retraining ||
-              multimodalRetraining ||
-              backendStatus?.status !== "ok"
-            }
-            className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#4F46E5] disabled:cursor-not-allowed disabled:bg-[#2B3B54] disabled:text-[#94A3B8]"
+            disabled={retraining || multimodalRetraining || backendStatus?.status !== "ok"}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--sm-primary-btn)] px-4 py-2 text-sm font-semibold text-[var(--sm-primary-text)] shadow-xs transition-colors hover:bg-[var(--sm-primary-btn-hover)] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Cpu
-              className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            {retraining ? "Retraining v2..." : "Retrain v2"}
+            <Cpu className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`} aria-hidden="true" />
+            {retraining ? t("collect.retrainingV2") : t("collect.retrainV2")}
           </button>
 
           <button
             type="button"
             onClick={handleMultimodalRetrain}
-            disabled={
-              multimodalRetraining ||
-              retraining ||
-              backendStatus?.status !== "ok"
-            }
-            className="inline-flex items-center gap-2 rounded-xl border border-[#14B8A6]/50 bg-[#122634] px-4 py-2 text-sm font-semibold text-[#5EEAD4] transition-colors hover:bg-[#164052] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={multimodalRetraining || retraining || backendStatus?.status !== "ok"}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] px-4 py-2 text-sm font-semibold text-[var(--sm-accent-text)] transition-colors hover:border-[var(--sm-accent)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Cpu
-              className={`h-4 w-4 ${
-                multimodalRetraining ? "animate-spin" : ""
-              }`}
+              className={`h-4 w-4 ${multimodalRetraining ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
-            {multimodalRetraining
-              ? "Training Multimodal..."
-              : "Train Multimodal"}
+            <span>
+              {multimodalRetraining ? t("collect.trainingMultimodal") : t("collect.trainMultimodal")}
+            </span>
+            <span className="rounded bg-[var(--sm-accent)]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase">
+              {t("collect.multimodalBeta")}
+            </span>
           </button>
         </div>
+      </div>
+
+      {/* Consent / Local Data Handling & Quick Guide */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="sm-card rounded-xl border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] p-4">
+          <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sm-indigo-text)]">
+            <ShieldCheck className="h-4 w-4 text-[var(--sm-success)]" aria-hidden="true" />
+            {t("collect.consentTitle")}
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--sm-text)]">
+            {t("collect.consentBody")}
+          </p>
+        </section>
+
+        <section className="sm-card rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-4 shadow-xs">
+          <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sm-text)]">
+            <Info className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+            {t("collect.instructionsTitle")}
+          </h2>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs text-[var(--sm-muted)]">
+            <li>{t("collect.instructionsStep1")}</li>
+            <li>{t("collect.instructionsStep2")}</li>
+            <li>{t("collect.instructionsStep3")}</li>
+          </ol>
+        </section>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 p-4 text-sm text-rose-100"
+          className="flex items-start gap-3 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] p-4 text-sm text-[var(--sm-danger-text)]"
         >
-          <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
-            aria-hidden="true"
-          />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {retrainReport && (
-        <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#122634] p-4 text-sm text-[#E6FFFA]">
-          <div className="flex items-center gap-2 font-semibold text-[#5EEAD4]">
-            <CheckCircle2
-              className="h-4 w-4 text-[#14B8A6]"
-              aria-hidden="true"
-            />
-            v2 Retraining Report
+        <div className="sm-card rounded-xl border border-[var(--sm-success-border)] bg-[var(--sm-success-bg)] p-4 text-sm text-[var(--sm-text)]">
+          <div className="flex items-center gap-2 font-bold text-[var(--sm-success-text)]">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            {t("collect.v2ReportTitle")}
           </div>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {retrainReport.word_v2 && (
-              <div className="space-y-1 rounded-xl border border-[#2E415E] bg-[#142033] p-3 text-xs text-[#CBD5E1]">
-                <div className="font-semibold text-[#F8FAFC]">
-                  Word Classifier (v2:{" "}
-                  {retrainReport.word_v2.selected_model})
+              <div className="space-y-1 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 text-xs text-[var(--sm-muted)]">
+                <div className="font-bold text-[var(--sm-text)]">
+                  Word Classifier (v2: {retrainReport.word_v2.selected_model})
                 </div>
-
                 <div>
-                  Classes:{" "}
-                  <strong>{retrainReport.word_v2.num_classes}</strong>
-                  {" "}• Total samples:{" "}
+                  Classes: <strong>{retrainReport.word_v2.num_classes}</strong> • Total samples:{" "}
                   <strong>{retrainReport.word_v2.total_samples}</strong>
                 </div>
-
                 <div>
                   Test Accuracy:{" "}
-                  <strong className="text-[#5EEAD4]">
+                  <strong className="text-[var(--sm-success-text)]">
                     {(retrainReport.word_v2.eval_split_accuracy * 100).toFixed(1)}%
                   </strong>
                 </div>
-
                 <div>
                   Group-Aware CV Accuracy:{" "}
-                  <strong className="text-[#5EEAD4]">
+                  <strong className="text-[var(--sm-success-text)]">
                     {(retrainReport.word_v2.cv5_accuracy * 100).toFixed(1)}%
                   </strong>
                 </div>
@@ -674,21 +677,15 @@ export default function CollectDataPage({
             )}
 
             {retrainReport.sentence_v2 && (
-              <div className="space-y-1 rounded-xl border border-[#2E415E] bg-[#142033] p-3 text-xs text-[#CBD5E1]">
-                <div className="font-semibold text-[#F8FAFC]">
-                  Sentence Classifier (v2)
-                </div>
-
+              <div className="space-y-1 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 text-xs text-[var(--sm-muted)]">
+                <div className="font-bold text-[var(--sm-text)]">Sentence Classifier (v2)</div>
                 <div>
-                  Classes:{" "}
-                  <strong>{retrainReport.sentence_v2.num_classes}</strong>
-                  {" "}• Total takes:{" "}
+                  Classes: <strong>{retrainReport.sentence_v2.num_classes}</strong> • Total takes:{" "}
                   <strong>{retrainReport.sentence_v2.total_sequences}</strong>
                 </div>
-
                 <div>
                   Test Accuracy:{" "}
-                  <strong className="text-[#5EEAD4]">
+                  <strong className="text-[var(--sm-success-text)]">
                     {(retrainReport.sentence_v2.eval_split_accuracy * 100).toFixed(1)}%
                   </strong>
                 </div>
@@ -699,22 +696,15 @@ export default function CollectDataPage({
       )}
 
       {multimodalReport && (
-        <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#122634] p-4 text-sm text-[#E6FFFA]">
-          <div className="flex items-center gap-2 font-semibold text-[#5EEAD4]">
-            <CheckCircle2
-              className="h-4 w-4"
-              aria-hidden="true"
-            />
-            Multimodal Training Report
+        <div className="sm-card rounded-xl border border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] p-4 text-sm text-[var(--sm-text)]">
+          <div className="flex items-center gap-2 font-bold text-[var(--sm-accent-text)]">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            {t("collect.mmReportTitle")}
           </div>
 
-          <p className="mt-2 text-xs text-[#CBD5E1]">
-            This is a separate experimental model using hand, face and
-            pose features. A trained model is not automatically more
-            accurate; compare its held-out results against the v2 baseline.
-          </p>
+          <p className="mt-2 text-xs text-[var(--sm-muted)]">{t("collect.mmReportNote")}</p>
 
-          <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-[#2E415E] bg-[#101827] p-3 text-xs text-[#CBD5E1]">
+          <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 text-xs text-[var(--sm-text)]">
             {JSON.stringify(multimodalReport, null, 2)}
           </pre>
         </div>
@@ -722,64 +712,66 @@ export default function CollectDataPage({
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Webcam Recorder */}
-        <section className="sb-card space-y-4 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-6">
+        <section className="sm-card space-y-4 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[#F8FAFC]">
-              Webcam Capture Studio
-            </h2>
+            <h2 className="text-sm font-bold text-[var(--sm-text)]">{t("collect.studioTitle")}</h2>
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   handDetected
-                    ? "border-[#14B8A6]/45 bg-[#14B8A6]/15 text-[#5EEAD4]"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-success-border)] bg-[var(--sm-success-bg)] text-[var(--sm-success-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <Hand className="h-3 w-3" aria-hidden="true" />
-                {handDetected ? `Hands (${numHands})` : "No Hand"}
+                {handDetected ? t("collect.handsCount", { count: numHands }) : t("collect.noHand")}
               </span>
 
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   faceDetected
-                    ? "border-amber-400/45 bg-amber-500/15 text-amber-200"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] text-[var(--sm-accent-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${faceDetected ? "bg-amber-400" : "bg-[#475569]"}`}
+                  className={`h-2 w-2 rounded-full ${
+                    faceDetected ? "bg-[var(--sm-accent)]" : "bg-[var(--sm-muted)]/40"
+                  }`}
                   aria-hidden="true"
                 />
-                {faceDetected ? "Face" : "No Face"}
+                {faceDetected ? t("collect.faceTracked") : t("collect.noFace")}
               </span>
 
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   poseDetected
-                    ? "border-sky-400/45 bg-sky-500/15 text-sky-200"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] text-[var(--sm-indigo-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${poseDetected ? "bg-sky-400" : "bg-[#475569]"}`}
+                  className={`h-2 w-2 rounded-full ${
+                    poseDetected ? "bg-[var(--sm-indigo-text)]" : "bg-[var(--sm-muted)]/40"
+                  }`}
                   aria-hidden="true"
                 />
-                {poseDetected ? "Upper Body" : "No Body"}
+                {poseDetected ? t("collect.bodyTracked") : t("collect.noBody")}
               </span>
             </div>
           </div>
 
           {previewNote && (
-            <p role="status" className="text-xs text-amber-300/90">
+            <p role="status" className="text-xs font-medium text-[var(--sm-warn-text)]">
               {previewNote}
             </p>
           )}
 
           {/* Collection pipeline selector */}
           <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-              Recording Pipeline
+            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
+              {t("collect.pipelineLabel")}
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -793,16 +785,12 @@ export default function CollectDataPage({
                 }}
                 className={`rounded-xl border px-3 py-3 text-left transition-colors ${
                   recordingMode === "v2"
-                    ? "border-[#6366F1] bg-[#6366F1]/20 text-[#F8FAFC]"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] text-[var(--sm-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)] hover:border-[var(--sm-accent)]"
                 }`}
               >
-                <div className="text-sm font-semibold">
-                  Hand-only v2
-                </div>
-                <div className="mt-1 text-[11px]">
-                  Existing baseline pipeline
-                </div>
+                <div className="text-sm font-bold">{t("collect.pipelineV2Title")}</div>
+                <div className="mt-1 text-[11px]">{t("collect.pipelineV2Desc")}</div>
               </button>
 
               <button
@@ -811,49 +799,46 @@ export default function CollectDataPage({
                 onClick={() => {
                   setRecordingMode("multimodal");
                   setLastSaved(null);
-                  setStatusMsg(
-                    "Multimodal recording selected: hands + face + pose."
-                  );
+                  setStatusMsg("Multimodal recording selected: hands + face + pose.");
                 }}
                 className={`rounded-xl border px-3 py-3 text-left transition-colors ${
                   recordingMode === "multimodal"
-                    ? "border-[#14B8A6] bg-[#14B8A6]/15 text-[#5EEAD4]"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-accent)] bg-[var(--sm-accent-bg)] text-[var(--sm-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)] hover:border-[var(--sm-accent)]"
                 }`}
               >
-                <div className="text-sm font-semibold">
-                  Multimodal
+                <div className="flex items-center justify-between text-sm font-bold">
+                  <span>{t("collect.pipelineMmTitle")}</span>
+                  <span className="rounded bg-[var(--sm-accent)]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--sm-accent-text)]">
+                    {t("collect.multimodalBeta")}
+                  </span>
                 </div>
-                <div className="mt-1 text-[11px]">
-                  Hands + face + pose
-                </div>
+                <div className="mt-1 text-[11px]">{t("collect.pipelineMmDesc")}</div>
               </button>
             </div>
 
-            <p className="text-[11px] text-[#94A3B8]">
-              {isMultimodal
-                ? "Frames are processed by the multimodal extractor on the backend. Face and pose detection counts are reported after recording."
-                : "Uses the existing hand-only dataset collector and v2 model training."}
+            <p className="text-[11px] text-[var(--sm-muted)]">
+              {isMultimodal ? t("collect.pipelineHintMm") : t("collect.pipelineHintV2")}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-              Recording Type
+            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
+              {t("collect.typeLabel")}
             </div>
 
-            <div className="flex rounded-xl border border-[#2E415E] bg-[#142033] p-0.5">
+            <div className="flex rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] p-0.5">
               <button
                 type="button"
                 disabled={recording}
                 onClick={() => setKind("word")}
                 className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                   kind === "word"
-                    ? "bg-[#6366F1] text-[#F8FAFC]"
-                    : "text-[#94A3B8]"
+                    ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
+                    : "text-[var(--sm-muted)] hover:text-[var(--sm-text)]"
                 }`}
               >
-                Word (10 frames)
+                {t("collect.typeWord")}
               </button>
 
               <button
@@ -862,16 +847,16 @@ export default function CollectDataPage({
                 onClick={() => setKind("sentence")}
                 className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                   kind === "sentence"
-                    ? "bg-[#6366F1] text-[#F8FAFC]"
-                    : "text-[#94A3B8]"
+                    ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
+                    : "text-[var(--sm-muted)] hover:text-[var(--sm-text)]"
                 }`}
               >
-                Sentence (20 frames)
+                {t("collect.typeSentence")}
               </button>
             </div>
           </div>
 
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#2E415E] bg-[#101827]">
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[var(--sm-border)] bg-[#0E1330]">
             <video
               ref={videoRef}
               autoPlay
@@ -886,68 +871,54 @@ export default function CollectDataPage({
             />
 
             {countdown > 0 && (
-              <div className="absolute inset-0 flex items-center justify-center bg-[#101827]/70">
-                <span className="rounded-2xl bg-[#6366F1] px-6 py-3 text-4xl font-bold text-[#F8FAFC] shadow-lg">
+              <div className="absolute inset-0 flex items-center justify-center bg-[#0E1330]/75">
+                <span className="rounded-2xl bg-[var(--sm-accent)] px-6 py-3 text-4xl font-bold text-white shadow-lg">
                   {countdown}
                 </span>
               </div>
             )}
 
             {!cameraActive && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#101827]/85 text-[#94A3B8]">
-                <CameraOff
-                  className="h-7 w-7 text-[#94A3B8]"
-                  aria-hidden="true"
-                />
-                <span className="text-xs">
-                  Start camera to record genuine ISL samples
-                </span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#0E1330]/90 text-[#CBD5E1]">
+                <CameraOff className="h-7 w-7 text-[#F5EFE6]" aria-hidden="true" />
+                <span className="text-xs font-medium">{t("collect.previewOff")}</span>
               </div>
             )}
           </div>
 
           {/* Active Target */}
-          <div className="flex items-center justify-between rounded-xl border border-[#14B8A6]/40 bg-[#122634] px-4 py-2.5">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] px-4 py-2.5">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5EEAD4]">
-                Active Recording Target
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--sm-indigo-text)]">
+                {t("collect.activeTargetLabel")}
               </div>
-
-              <div className="mt-0.5 font-mono text-base font-bold text-[#F8FAFC]">
+              <div className="mt-0.5 font-mono text-base font-bold text-[var(--sm-text)]">
                 {activeTarget}
               </div>
             </div>
 
-            <span className="rounded-md border border-[#14B8A6]/40 bg-[#142033] px-2.5 py-1 text-xs font-semibold text-[#5EEAD4]">
-              {isCustomActive ? "Custom Label" : "Preset"}
+            <span className="rounded-md border border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] px-2.5 py-1 text-xs font-bold text-[var(--sm-accent-text)]">
+              {isCustomActive ? t("collect.badgeCustom") : t("collect.badgePreset")}
             </span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="target-select"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                {kind === "word"
-                  ? "Select Preset Word"
-                  : "Select Preset Sentence"}
+              <label htmlFor="target-select" className="block text-xs font-semibold text-[var(--sm-text)]">
+                {kind === "word" ? t("collect.selectWord") : t("collect.selectSentence")}
               </label>
 
               {kind === "word" ? (
                 <select
                   id="target-select"
                   value={selectedWord}
-                  onChange={(e) =>
-                    handleSelectPresetWord(e.target.value)
-                  }
+                  onChange={(e) => handleSelectPresetWord(e.target.value)}
                   disabled={recording}
-                  className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-3 py-2 text-sm text-[var(--sm-text)]"
                 >
                   {wordList.map((word) => (
                     <option key={word.label} value={word.label}>
-                      {word.label} ({word.category},{" "}
-                      {word.total_samples} samples)
+                      {word.label} ({word.category}, {word.total_samples})
                     </option>
                   ))}
                 </select>
@@ -955,19 +926,13 @@ export default function CollectDataPage({
                 <select
                   id="target-select"
                   value={selectedSentence}
-                  onChange={(e) =>
-                    handleSelectPresetSentence(e.target.value)
-                  }
+                  onChange={(e) => handleSelectPresetSentence(e.target.value)}
                   disabled={recording}
-                  className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC]"
+                  className="mt-1 w-full rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-3 py-2 text-sm text-[var(--sm-text)]"
                 >
                   {sentenceList.map((sentence) => (
-                    <option
-                      key={sentence.sentence}
-                      value={sentence.sentence}
-                    >
-                      {sentence.sentence} ({sentence.category},{" "}
-                      {sentence.total_takes} takes)
+                    <option key={sentence.sentence} value={sentence.sentence}>
+                      {sentence.sentence} ({sentence.category}, {sentence.total_takes})
                     </option>
                   ))}
                 </select>
@@ -975,11 +940,8 @@ export default function CollectDataPage({
             </div>
 
             <div>
-              <label
-                htmlFor="signer-input"
-                className="block text-xs font-medium text-[#CBD5E1]"
-              >
-                Signer Tag
+              <label htmlFor="signer-input" className="block text-xs font-semibold text-[var(--sm-text)]">
+                {t("collect.signerTag")}
               </label>
 
               <input
@@ -987,41 +949,32 @@ export default function CollectDataPage({
                 type="text"
                 value={signer}
                 onChange={(e) => setSigner(e.target.value)}
-                placeholder="e.g. signer_1"
+                placeholder={t("collect.signerPlaceholder")}
                 disabled={recording}
-                className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
+                className="mt-1 w-full rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-3 py-2 text-sm text-[var(--sm-text)] placeholder:text-[var(--sm-muted)]"
               />
             </div>
           </div>
 
           <div>
-            <label
-              htmlFor="custom-label-input"
-              className="block text-xs font-medium text-[#CBD5E1]"
-            >
-              {kind === "word"
-                ? "Or Enter New Custom Word"
-                : "Or Enter New Custom Sentence"}
+            <label htmlFor="custom-label-input" className="block text-xs font-semibold text-[var(--sm-text)]">
+              {kind === "word" ? t("collect.customWordLabel") : t("collect.customSentenceLabel")}
             </label>
 
             <input
               id="custom-label-input"
               type="text"
-              value={
-                kind === "word" ? customWord : customSentence
-              }
+              value={kind === "word" ? customWord : customSentence}
               disabled={recording}
               onChange={(e) =>
-                kind === "word"
-                  ? setCustomWord(e.target.value)
-                  : setCustomSentence(e.target.value)
+                kind === "word" ? setCustomWord(e.target.value) : setCustomSentence(e.target.value)
               }
               placeholder={
                 kind === "word"
-                  ? "e.g. PRESENTATION"
-                  : "e.g. please open the slides"
+                  ? t("collect.customWordPlaceholder")
+                  : t("collect.customSentencePlaceholder")
               }
-              className="mt-1 w-full rounded-xl border border-[#2E415E] bg-[#142033] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#64748B]"
+              className="mt-1 w-full rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-3 py-2 text-sm text-[var(--sm-text)] placeholder:text-[var(--sm-muted)]"
             />
           </div>
 
@@ -1030,26 +983,20 @@ export default function CollectDataPage({
               <button
                 type="button"
                 onClick={startCamera}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#2E415E] bg-[#142033] px-4 py-2 text-sm font-semibold text-[#F8FAFC] hover:bg-[#22324B]"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-4 py-2 text-sm font-semibold text-[var(--sm-text)] hover:border-[var(--sm-accent)]"
               >
-                <Camera
-                  className="h-4 w-4 text-[#14B8A6]"
-                  aria-hidden="true"
-                />
-                Start Camera
+                <Camera className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+                {t("collect.startCamera")}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopCamera}
                 disabled={recording}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] px-4 py-2 text-sm font-semibold text-[var(--sm-danger-text)] hover:opacity-90 disabled:opacity-50"
               >
-                <CameraOff
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                />
-                Stop Camera
+                <CameraOff className="h-4 w-4" aria-hidden="true" />
+                {t("collect.stopCamera")}
               </button>
             )}
 
@@ -1057,17 +1004,19 @@ export default function CollectDataPage({
               type="button"
               onClick={handleRecord}
               disabled={!cameraActive || recording}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-[#F8FAFC] hover:bg-[#4F46E5] disabled:cursor-not-allowed disabled:bg-[#2B3B54] disabled:text-[#94A3B8]"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--sm-primary-btn)] px-4 py-2 text-sm font-semibold text-[var(--sm-primary-text)] hover:bg-[var(--sm-primary-btn-hover)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Video className="h-4 w-4" aria-hidden="true" />
-
               {countdown > 0
-                ? `Starting in ${countdown}...`
+                ? t("collect.startingIn", { sec: countdown })
                 : recording
-                  ? `Recording (${progress.current}/${progress.total})...`
-                  : kind === "word"
-                    ? "Record Word (3s timer)"
-                    : "Record Sentence (3s timer)"}
+                ? t("collect.recordingProgress", {
+                    current: progress.current,
+                    total: progress.total,
+                  })
+                : kind === "word"
+                ? t("collect.recordWord")
+                : t("collect.recordSentence")}
             </button>
 
             {lastSaved && !isMultimodal && (
@@ -1076,40 +1025,38 @@ export default function CollectDataPage({
                 onClick={() =>
                   handleDeleteTake(
                     lastSaved.kind,
-                    lastSaved.kind === "word"
-                      ? lastSaved.label
-                      : lastSaved.sentence,
+                    lastSaved.kind === "word" ? lastSaved.label : lastSaved.sentence,
                     lastSaved.take_id
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--sm-danger-text)] hover:opacity-90"
               >
-                <Trash2
-                  className="h-3.5 w-3.5"
-                  aria-hidden="true"
-                />
-                Discard Last
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("collect.discardLast")}
               </button>
             )}
           </div>
 
-          <p
-            aria-live="polite"
-            className="text-xs text-[#94A3B8]"
-          >
+          {recording && progress.total > 0 && (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--sm-border)]">
+              <div
+                className="h-full rounded-full bg-[var(--sm-accent)] transition-all"
+                style={{ width: `${Math.round((progress.current / progress.total) * 100)}%` }}
+              />
+            </div>
+          )}
+
+          <p aria-live="polite" className="text-xs font-medium text-[var(--sm-muted)]">
             {statusMsg}
           </p>
         </section>
 
         {/* Right: Existing v2 Dataset Inventory */}
-        <section className="sb-card space-y-4 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-6">
+        <section className="sm-card space-y-4 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs lg:col-span-6">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
-              <Database
-                className="h-4 w-4 text-[#14B8A6]"
-                aria-hidden="true"
-              />
-              Hand-only v2 Dataset Coverage
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--sm-text)]">
+              <Database className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+              {t("collect.inventoryTitle")}
             </h2>
 
             <button
@@ -1119,193 +1066,146 @@ export default function CollectDataPage({
                 loadSamples();
               }}
               disabled={loadingSummary}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E415E] bg-[#142033] px-2.5 py-1 text-xs font-medium text-[#CBD5E1] hover:bg-[#22324B]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text)] hover:border-[var(--sm-accent)]"
             >
               <RefreshCw
-                className={`h-3 w-3 ${
-                  loadingSummary ? "animate-spin" : ""
-                }`}
+                className={`h-3 w-3 ${loadingSummary ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
-              Refresh
+              {t("collect.refresh")}
             </button>
           </div>
 
-          <p className="text-xs text-[#94A3B8]">
-            This inventory displays the existing v2 dataset. Multimodal
-            recordings are stored separately and are not included in
-            these counts.
-          </p>
+          <p className="text-xs text-[var(--sm-muted)]">{t("collect.inventoryNote")}</p>
 
           {summary?.totals && (
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[#2B3B54] bg-[#142033] p-3 text-xs sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3 text-xs sm:grid-cols-4">
               <div>
-                <dt className="text-[#94A3B8]">Word Classes</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-[#F8FAFC]">
+                <dt className="text-[var(--sm-muted)]">{t("collect.wordClasses")}</dt>
+                <dd className="mt-0.5 text-sm font-bold text-[var(--sm-text)]">
                   {summary.totals.word_classes}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-[#94A3B8]">Custom Frames</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-[#5EEAD4]">
+                <dt className="text-[var(--sm-muted)]">{t("collect.customFrames")}</dt>
+                <dd className="mt-0.5 text-sm font-bold text-[var(--sm-success-text)]">
                   {summary.totals.custom_word_frames}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-[#94A3B8]">Sentence Classes</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-[#F8FAFC]">
+                <dt className="text-[var(--sm-muted)]">{t("collect.sentenceClasses")}</dt>
+                <dd className="mt-0.5 text-sm font-bold text-[var(--sm-text)]">
                   {summary.totals.sentence_classes}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-[#94A3B8]">Custom Takes</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-[#5EEAD4]">
+                <dt className="text-[var(--sm-muted)]">{t("collect.customTakes")}</dt>
+                <dd className="mt-0.5 text-sm font-bold text-[var(--sm-success-text)]">
                   {summary.totals.custom_sentence_takes}
                 </dd>
               </div>
             </dl>
           )}
 
-          <div className="max-h-72 overflow-y-auto rounded-xl border border-[#2B3B54] bg-[#142033]">
+          <div className="max-h-72 overflow-y-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)]">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-[#101827] text-[#94A3B8]">
+              <thead className="sticky top-0 bg-[var(--sm-surface)] text-[var(--sm-muted)]">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">
-                    {kind === "word" ? "Word Gloss" : "Sentence"}
+                    {kind === "word" ? t("collect.colWord") : t("collect.colSentence")}
                   </th>
-                  <th className="px-3 py-2.5 font-semibold">Pack</th>
-                  <th className="px-3 py-2.5 font-semibold">Corpus</th>
-                  <th className="px-3 py-2.5 font-semibold">Custom</th>
-                  <th className="px-3 py-2.5 font-semibold">Total</th>
+                  <th className="px-3 py-2.5 font-semibold">{t("collect.colPack")}</th>
+                  <th className="px-3 py-2.5 font-semibold">{t("collect.colCorpus")}</th>
+                  <th className="px-3 py-2.5 font-semibold">{t("collect.colCustom")}</th>
+                  <th className="px-3 py-2.5 font-semibold">{t("collect.colTotal")}</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-[#25354C] text-[#CBD5E1]">
-                {(kind === "word" ? wordList : sentenceList).map(
-                  (item) => {
-                    const label =
-                      kind === "word"
-                        ? item.label
-                        : item.sentence;
+              <tbody className="divide-y divide-[var(--sm-border-subtle)] text-[var(--sm-text)]">
+                {(kind === "word" ? wordList : sentenceList).map((item) => {
+                  const label = kind === "word" ? item.label : item.sentence;
+                  const corpus = kind === "word" ? item.corpus_samples : item.corpus_takes;
+                  const custom = kind === "word" ? item.custom_samples : item.custom_takes;
+                  const total = kind === "word" ? item.total_samples : item.total_takes;
+                  const minNeeded = kind === "word" ? 8 : 4;
+                  const isSelected = !isCustomActive && activeTarget === label;
 
-                    const corpus =
-                      kind === "word"
-                        ? item.corpus_samples
-                        : item.corpus_takes;
-
-                    const custom =
-                      kind === "word"
-                        ? item.custom_samples
-                        : item.custom_takes;
-
-                    const total =
-                      kind === "word"
-                        ? item.total_samples
-                        : item.total_takes;
-
-                    const minNeeded = kind === "word" ? 8 : 4;
-
-                    const isSelected =
-                      !isCustomActive && activeTarget === label;
-
-                    return (
-                      <tr
-                        key={label}
-                        onClick={() =>
-                          kind === "word"
-                            ? handleSelectPresetWord(label)
-                            : handleSelectPresetSentence(label)
-                        }
-                        className={`cursor-pointer transition-colors hover:bg-[#1D2A3D] ${
-                          isSelected ? "bg-[#6366F1]/20" : ""
+                  return (
+                    <tr
+                      key={label}
+                      onClick={() =>
+                        kind === "word"
+                          ? handleSelectPresetWord(label)
+                          : handleSelectPresetSentence(label)
+                      }
+                      className={`cursor-pointer transition-colors hover:bg-[var(--sm-surface)] ${
+                        isSelected ? "bg-[var(--sm-indigo-bg)]" : ""
+                      }`}
+                    >
+                      <td className="px-3 py-2 font-semibold text-[var(--sm-text)]">{label}</td>
+                      <td className="px-3 py-2 text-[var(--sm-muted)]">{item.category}</td>
+                      <td className="px-3 py-2 font-mono">{corpus}</td>
+                      <td className="px-3 py-2 font-mono font-semibold text-[var(--sm-indigo-text)]">
+                        {custom}
+                      </td>
+                      <td
+                        className={`px-3 py-2 font-mono font-bold ${
+                          total >= minNeeded
+                            ? "text-[var(--sm-success-text)]"
+                            : "text-[var(--sm-warn-text)]"
                         }`}
                       >
-                        <td className="px-3 py-2 font-medium text-[#F8FAFC]">
-                          {label}
-                        </td>
-
-                        <td className="px-3 py-2 text-[#94A3B8]">
-                          {item.category}
-                        </td>
-
-                        <td className="px-3 py-2 font-mono">
-                          {corpus}
-                        </td>
-
-                        <td className="px-3 py-2 font-mono text-[#5EEAD4]">
-                          {custom}
-                        </td>
-
-                        <td
-                          className={`px-3 py-2 font-mono font-semibold ${
-                            total >= minNeeded
-                              ? "text-[#5EEAD4]"
-                              : "text-amber-300"
-                          }`}
-                        >
-                          {total}{" "}
-                          {total < minNeeded
-                            ? `(need ${minNeeded})`
-                            : ""}
-                        </td>
-                      </tr>
-                    );
-                  }
-                )}
+                        {total}{" "}
+                        {total < minNeeded ? t("collect.needMore", { min: minNeeded }) : ""}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Existing v2 Custom Recordings Browser */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-              Saved v2 Custom{" "}
-              {kind === "word" ? "Word" : "Sentence"} Takes (
-              {samples.length})
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
+              {kind === "word"
+                ? t("collect.savedWordTakesTitle", { count: samples.length })
+                : t("collect.savedSentenceTakesTitle", { count: samples.length })}
             </h3>
 
-            <div className="max-h-40 overflow-y-auto rounded-xl border border-[#2B3B54] bg-[#142033] p-2">
+            <div className="max-h-40 overflow-y-auto rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] p-2">
               {samples.length === 0 ? (
-                <p className="p-2 text-xs text-[#94A3B8]">
-                  No custom {kind} takes recorded yet. Original corpus
-                  samples are preserved separately.
-                </p>
+                <p className="p-2 text-xs text-[var(--sm-muted)]">{t("collect.noSavedTakes")}</p>
               ) : (
                 <ul className="space-y-1.5">
                   {samples.map((sample) => (
                     <li
                       key={`${sample.kind}-${sample.target}-${sample.take_id}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[#2E415E] bg-[#1D2A3D] px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-surface)] px-3 py-1.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-semibold text-[#F8FAFC]">
-                          {sample.target}
-                        </span>{" "}
-                        <span className="font-mono text-[#94A3B8]">
-                          • {sample.frames} frames • {sample.signer}
+                        <span className="font-semibold text-[var(--sm-text)]">{sample.target}</span>{" "}
+                        <span className="font-mono text-[var(--sm-muted)]">
+                          • {sample.frames} {t("collect.framesSuffix")} • {sample.signer}
                         </span>
                       </div>
 
                       <button
                         type="button"
                         onClick={() =>
-                          handleDeleteTake(
-                            sample.kind,
-                            sample.target,
-                            sample.take_id
-                          )
+                          handleDeleteTake(sample.kind, sample.target, sample.take_id)
                         }
-                        aria-label={`Delete recording ${sample.take_id} for ${sample.target}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/25"
+                        aria-label={t("collect.deleteAria", {
+                          takeId: sample.take_id,
+                          target: sample.target,
+                        })}
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sm-danger-text)] hover:opacity-90"
                       >
-                        <Trash2
-                          className="h-3 w-3"
-                          aria-hidden="true"
-                        />
-                        Delete
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        {t("collect.delete")}
                       </button>
                     </li>
                   ))}

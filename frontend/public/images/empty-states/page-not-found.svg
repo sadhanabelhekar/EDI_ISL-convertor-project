@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" role="img" aria-label="Illustration showing page not found framed inside a Samwaad arch">
+  <path d="M30 166 V72 C30 36 80 20 130 8 C180 20 230 36 230 72 V166 Z" fill="#FFF8EE" stroke="#E8731A" stroke-width="2.5"/>
+  <path d="M46 166 V78 C46 48 88 34 130 24 C172 34 214 48 214 78 V166" fill="none" stroke="#1B2A6B" stroke-width="1.5" stroke-opacity="0.22" stroke-dasharray="5 5"/>
+  <rect x="64" y="64" width="132" height="58" rx="12" fill="#FFFFFF" stroke="#1B2A6B" stroke-width="2.5"/>
+  <text x="130" y="104" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="34" font-weight="700" fill="#1B2A6B">404</text>
+  <circle cx="130" cy="44" r="5" fill="#E8731A"/>
+  <path d="M84 140 H176" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="98" cy="140" r="4" fill="#E8731A"/>
+  <circle cx="162" cy="140" r="4" fill="#138808"/>
+</svg>

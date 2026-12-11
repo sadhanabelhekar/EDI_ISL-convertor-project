@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 130" role="img" aria-label="Person standing in front of a camera to show a sign">
+  <path d="M18 122 V48 C18 26 54 14 90 6 C126 14 162 26 162 48 V122 Z" fill="#FFF8EE" stroke="#E8731A" stroke-width="2"/>
+  <rect x="38" y="34" width="104" height="68" rx="10" fill="#FFFFFF" stroke="#1B2A6B" stroke-width="2"/>
+  <circle cx="90" cy="24" r="3.5" fill="#138808"/>
+  <circle cx="90" cy="58" r="13" fill="#FDE6D2" stroke="#1B2A6B" stroke-width="2"/>
+  <path d="M62 102 C64 82 76 74 90 74 C104 74 116 82 118 102 Z" fill="#1B2A6B"/>
+  <path d="M68 88 L56 72" stroke="#E8731A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M112 88 L124 72" stroke="#E8731A" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="55" cy="70" r="4.5" fill="#FDE6D2" stroke="#1B2A6B" stroke-width="1.5"/>
+  <circle cx="125" cy="70" r="4.5" fill="#FDE6D2" stroke="#1B2A6B" stroke-width="1.5"/>
+</svg>

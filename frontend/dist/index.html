@@ -3,11 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SignBridge | Real-Time Indian Sign Language Translator</title>
-    <script type="module" crossorigin src="/assets/index-Btx-EYhT.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CDqVs4Mo.css">
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("samwaad_theme");
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (saved === "light" || saved === "dark") {
+            if (meta) meta.content = saved;
+            document.documentElement.dataset.theme = saved;
+          } else {
+            if (meta) meta.content = "light dark";
+            document.documentElement.dataset.theme =
+              window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          }
+
+          var savedLang = localStorage.getItem("samwaad_lang");
+          var lang = savedLang === "hi" ? "hi" : "en";
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+
+          var rawA11y = localStorage.getItem("samwaad_a11y");
+          var a11y = rawA11y ? JSON.parse(rawA11y) : {};
+          var stepNum = Number(a11y.fontStep);
+          var step = Number.isFinite(stepNum) ? Math.max(-1, Math.min(2, Math.round(stepNum))) : 0;
+          var scales = { "-1": "0.9", "0": "1", "1": "1.125", "2": "1.25" };
+          document.documentElement.style.setProperty("--sm-font-scale", scales[String(step)] || "1");
+          document.documentElement.dataset.a11yFontStep = String(step);
+          document.documentElement.dataset.a11yContrast = String(Boolean(a11y.highContrast));
+          document.documentElement.dataset.a11yHighlightLinks = String(Boolean(a11y.highlightLinks));
+          document.documentElement.dataset.a11yTextSpacing = String(Boolean(a11y.textSpacing));
+          document.documentElement.dataset.a11yLineHeight = String(Boolean(a11y.lineHeight));
+          document.documentElement.dataset.a11yBigCursor = String(Boolean(a11y.bigCursor));
+          document.documentElement.dataset.a11yHideImages = String(Boolean(a11y.hideImages));
+        } catch (e) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Samwaad (संवाद) | Indian Sign Language to English &amp; Speech</title>
+    <meta
+      name="description"
+      content="Samwaad (संवाद) – Indian Sign Language to English & Speech. भारतीय सांकेतिक भाषा से अंग्रेज़ी और वाणी तक."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap"
+    />
+    <script type="module" crossorigin src="/assets/index-CD3-02hH.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BpAsxY_V.css">
   </head>
-  <body class="bg-[#101827] text-[#F8FAFC] antialiased selection:bg-[#6366F1]/30 selection:text-[#F8FAFC]">
-    <div id="root"></div>
+  <body class="antialiased">
+    <div id="root"></div>
   </body>
 </html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 130" role="img" aria-label="Camera viewfinder detecting geometric hand and gesture landmarks">
+  <path d="M18 122 V48 C18 26 54 14 90 6 C126 14 162 26 162 48 V122 Z" fill="#FFF8EE" stroke="#E8731A" stroke-width="2"/>
+  <!-- Corner Viewfinder Brackets -->
+  <path d="M44 46 V34 H58 M122 34 H136 V46 M44 94 V106 H58 M122 106 H136 V94" fill="none" stroke="#1B2A6B" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Stylized Landmark Graph -->
+  <path d="M90 92 L72 72 L64 50 M90 92 L82 64 L80 42 M90 92 L96 62 L98 40 M90 92 L110 68 L116 48 M90 92 L114 82" fill="none" stroke="#1B2A6B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="90" cy="92" r="4.5" fill="#E8731A"/>
+  <circle cx="64" cy="50" r="3.5" fill="#138808"/>
+  <circle cx="80" cy="42" r="3.5" fill="#138808"/>
+  <circle cx="98" cy="40" r="3.5" fill="#138808"/>
+  <circle cx="116" cy="48" r="3.5" fill="#138808"/>
+  <circle cx="72" cy="72" r="3" fill="#E8731A"/>
+  <circle cx="82" cy="64" r="3" fill="#E8731A"/>
+  <circle cx="96" cy="62" r="3" fill="#E8731A"/>
+  <circle cx="110" cy="68" r="3" fill="#E8731A"/>
+  <circle cx="114" cy="82" r="3" fill="#1B2A6B"/>
+</svg>

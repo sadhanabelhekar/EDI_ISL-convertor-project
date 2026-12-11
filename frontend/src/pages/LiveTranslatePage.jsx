@@ -4,16 +4,20 @@ import {
   Camera,
   CameraOff,
   CheckCircle2,
+  ChevronDown,
   Hand,
+  Lightbulb,
   Radio,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Volume2,
   X,
 } from "lucide-react";
 import { api } from "../api";
+import { useI18n } from "../i18n/I18nContext";
 import {
   captureVideoFrameDataUrl,
   drawMultimodalLandmarks,
@@ -23,6 +27,8 @@ import {
 const SESSION_ID = "web_dashboard";
 
 export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onNotify }) {
+  const { t } = useI18n();
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const videoRef = useRef(null);
   const overlayCanvasRef = useRef(null);
   const captureCanvasRef = useRef(null);
@@ -563,19 +569,17 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
       {/* Header & Mode/Model Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
-            Live Sign Translation
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--sm-text)]">
+            {t("live.title")}
           </h1>
-          <p className="mt-1 text-sm text-[#94A3B8]">
-            Real-time webcam gesture detection, gloss accumulation, pause boundaries, and English speech.
-          </p>
+          <p className="mt-1 text-sm text-[var(--sm-muted)]">{t("live.subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div
             role="group"
-            aria-label="Translation Mode"
-            className="flex items-center gap-1 rounded-xl border border-[#2E415E] bg-[#1D2A3D] p-1"
+            aria-label={t("live.modeGroupLabel")}
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1 shadow-xs"
           >
             <button
               type="button"
@@ -583,11 +587,11 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
               aria-pressed={mode === "word"}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 mode === "word"
-                  ? "bg-[#6366F1] text-[#F8FAFC]"
-                  : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#F8FAFC]"
+                  ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
+                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)]"
               }`}
             >
-              Word Gloss + NLP ({activeWordClasses.length || 23})
+              {t("live.modeWord")} ({activeWordClasses.length || 64})
             </button>
             <button
               type="button"
@@ -595,36 +599,34 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
               aria-pressed={mode === "sentence"}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 mode === "sentence"
-                  ? "bg-[#6366F1] text-[#F8FAFC]"
-                  : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#F8FAFC]"
+                  ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
+                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)]"
               }`}
             >
-              Sentence LSTM ({activeSentenceClasses.length || 16})
+              {t("live.modeSentence")} ({activeSentenceClasses.length || 16})
             </button>
           </div>
 
           <div
             role="group"
-            aria-label="Model Version"
-            className="flex items-center gap-1 rounded-xl border border-[#2E415E] bg-[#1D2A3D] p-1"
+            aria-label={t("live.modelGroupLabel")}
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-1 shadow-xs"
           >
-
             <button
               type="button"
-              disabled={
-                mode === "word"
-                  ? !multimodalWordReady
-                  : !multimodalSentReady
-              }
+              disabled={mode === "word" ? !multimodalWordReady : !multimodalSentReady}
               onClick={() => setModelVersion("multimodal")}
               aria-pressed={effectiveActiveVersion === "multimodal"}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 effectiveActiveVersion === "multimodal"
-                  ? "bg-[#14B8A6] text-[#101827]"
-                  : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#F8FAFC] disabled:opacity-40"
+                  ? "bg-[var(--sm-accent)] text-white"
+                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)] disabled:opacity-45"
               }`}
             >
-              Multimodal
+              <span>{t("live.modelMultimodal")}</span>
+              <span className="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                {t("live.modelMultimodalBeta")}
+              </span>
             </button>
 
             <button
@@ -634,23 +636,24 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
               aria-pressed={effectiveActiveVersion === "v2"}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 effectiveActiveVersion === "v2"
-                  ? "bg-[#14B8A6] text-[#101827]"
-                  : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#F8FAFC] disabled:opacity-40"
+                  ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
+                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)] disabled:opacity-45"
               }`}
             >
-              v2 Normalized
+              {t("live.modelV2")}
             </button>
+
             <button
               type="button"
               onClick={() => setModelVersion("v1")}
               aria-pressed={effectiveActiveVersion === "v1"}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 effectiveActiveVersion === "v1"
-                  ? "bg-[#14B8A6] text-[#101827]"
-                  : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#F8FAFC]"
+                  ? "bg-[var(--sm-primary-btn)] text-[var(--sm-primary-text)]"
+                  : "text-[var(--sm-muted)] hover:bg-[var(--sm-surface-alt)] hover:text-[var(--sm-text)]"
               }`}
             >
-              v1 Baseline
+              {t("live.modelV1")}
             </button>
           </div>
         </div>
@@ -659,19 +662,21 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
       {!backendOnline && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-950/35 p-4 text-sm text-amber-100"
+          className="flex items-start gap-3 rounded-xl border border-[var(--sm-warn-border)] bg-[var(--sm-warn-bg)] p-4 text-sm text-[var(--sm-warn-text)]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold text-amber-200">Flask backend is offline</p>
-            <p className="mt-0.5 text-amber-100/90">
-              Start the backend server inside{" "}
-              <code className="rounded bg-[#101827] px-1.5 py-0.5 text-[#5EEAD4]">cv-module/venv</code>{" "}
-              with{" "}
-              <code className="rounded bg-[#101827] px-1.5 py-0.5 text-[#5EEAD4]">
+            <p className="font-bold">{t("live.backendOfflineTitle")}</p>
+            <p className="mt-0.5 text-xs leading-relaxed">
+              {t("live.backendOfflinePrefix")}{" "}
+              <code className="rounded bg-[var(--sm-surface)] px-1.5 py-0.5 font-mono">
+                cv-module/venv
+              </code>{" "}
+              {t("live.backendOfflineMid")}{" "}
+              <code className="rounded bg-[var(--sm-surface)] px-1.5 py-0.5 font-mono">
                 python -m pipeline.app
               </code>{" "}
-              to run live MediaPipe and ML predictions.
+              {t("live.backendOfflineSuffix")}
             </p>
           </div>
         </div>
@@ -680,90 +685,97 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
       {(cameraError || apiError) && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 p-4 text-sm text-rose-100"
+          className="flex items-start gap-3 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] p-4 text-sm text-[var(--sm-danger-text)]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold text-rose-200">
-              {cameraError ? "Webcam Error" : "Translation Error"}
+            <p className="font-bold">
+              {cameraError ? t("live.webcamErrorTitle") : t("live.translationErrorTitle")}
             </p>
-            <p className="mt-0.5 text-rose-100/90">{cameraError || apiError}</p>
+            <p className="mt-0.5 text-xs leading-relaxed">{cameraError || apiError}</p>
           </div>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Webcam & Real-time CV Status */}
+        {/* Left: Larger Camera Preview & Real-time Landmark Status */}
         <section
           aria-labelledby="webcam-panel-heading"
-          className="sb-card space-y-4 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-7"
+          className="sm-card space-y-4 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs lg:col-span-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <h2 id="webcam-panel-heading" className="text-sm font-semibold text-[#F8FAFC]">
-                Webcam &amp; Hand Detection
+              <h2 id="webcam-panel-heading" className="text-sm font-bold text-[var(--sm-text)]">
+                {t("live.cameraPanelTitle")}
               </h2>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                   cameraActive
-                    ? "border-[#14B8A6]/40 bg-[#14B8A6]/15 text-[#5EEAD4]"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-success-border)] bg-[var(--sm-success-bg)] text-[var(--sm-success-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <Radio className="h-3 w-3" aria-hidden="true" />
-                {cameraActive ? `LIVE (${effectiveActiveVersion.toUpperCase()})` : "STANDBY"}
+                {cameraActive
+                  ? `${t("live.liveStatus")} (${effectiveActiveVersion.toUpperCase()})`
+                  : t("live.standbyStatus")}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
                   handDetected
-                    ? "border-[#14B8A6]/45 bg-[#14B8A6]/15 text-[#5EEAD4]"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-success-border)] bg-[var(--sm-success-bg)] text-[var(--sm-success-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <Hand className="h-3.5 w-3.5" aria-hidden="true" />
-                {handDetected ? `Hands (${numHands})` : "No Hand"}
+                {handDetected ? t("live.handsCount", { count: numHands }) : t("live.noHand")}
               </span>
 
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
                   faceDetected
-                    ? "border-amber-400/45 bg-amber-500/15 text-amber-200"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-accent-border)] bg-[var(--sm-accent-bg)] text-[var(--sm-accent-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${faceDetected ? "bg-amber-400" : "bg-[#475569]"}`}
+                  className={`h-2 w-2 rounded-full ${
+                    faceDetected ? "bg-[var(--sm-accent)]" : "bg-[var(--sm-muted)]/40"
+                  }`}
                   aria-hidden="true"
                 />
-                {faceDetected ? "Face" : "No Face"}
+                {faceDetected ? t("live.faceTracked") : t("live.noFace")}
               </span>
 
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
                   poseDetected
-                    ? "border-sky-400/45 bg-sky-500/15 text-sky-200"
-                    : "border-[#2E415E] bg-[#142033] text-[#94A3B8]"
+                    ? "border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] text-[var(--sm-indigo-text)]"
+                    : "border-[var(--sm-border)] bg-[var(--sm-surface-alt)] text-[var(--sm-muted)]"
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${poseDetected ? "bg-sky-400" : "bg-[#475569]"}`}
+                  className={`h-2 w-2 rounded-full ${
+                    poseDetected ? "bg-[var(--sm-indigo-text)]" : "bg-[var(--sm-muted)]/40"
+                  }`}
                   aria-hidden="true"
                 />
-                {poseDetected ? "Upper Body" : "No Body"}
+                {poseDetected ? t("live.bodyTracked") : t("live.noBody")}
               </span>
             </div>
           </div>
 
           {multimodalNotice && (
-            <p role="status" className="text-xs text-amber-300/90">
+            <p role="status" className="text-xs font-medium text-[var(--sm-warn-text)]">
               {multimodalNotice}
             </p>
           )}
 
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#2E415E] bg-[#101827]">
+          {/* Larger unobstructed camera frame */}
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[var(--sm-border)] bg-[#0E1330]">
             <video
               ref={videoRef}
               autoPlay
@@ -776,72 +788,115 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
               className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover"
             />
             {!cameraActive && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#101827]/85 px-4 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2E415E] bg-[#1D2A3D]">
-                  <CameraOff className="h-6 w-6 text-[#94A3B8]" aria-hidden="true" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[#0E1330]/90 px-4 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                  <CameraOff className="h-6 w-6 text-[#F5EFE6]" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-semibold text-[#F8FAFC]">Webcam preview is off</p>
-                <p className="text-xs text-[#94A3B8]">
-                  Click Start Camera to activate real-time ISL recognition.
-                </p>
+                <p className="text-sm font-bold text-[#F5EFE6]">{t("live.previewOffTitle")}</p>
+                <p className="max-w-xs text-xs text-[#CBD5E1]">{t("live.previewOffHint")}</p>
               </div>
             )}
           </div>
 
+          {/* Primary camera controls + live prediction summary */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               {!cameraActive ? (
                 <button
                   type="button"
                   onClick={startCamera}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2 text-sm font-semibold text-[#F8FAFC] shadow-sm transition-colors hover:bg-[#4F46E5]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--sm-primary-btn)] px-5 py-2.5 text-sm font-semibold text-[var(--sm-primary-text)] shadow-xs transition-colors hover:bg-[var(--sm-primary-btn-hover)]"
                 >
                   <Camera className="h-4 w-4" aria-hidden="true" />
-                  Start Camera
+                  {t("live.startCamera")}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={stopCamera}
-                  className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 transition-colors hover:bg-rose-500/25"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--sm-danger-border)] bg-[var(--sm-danger-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--sm-danger-text)] transition-colors hover:opacity-90"
                 >
                   <CameraOff className="h-4 w-4" aria-hidden="true" />
-                  Stop Camera
+                  {t("live.stopCamera")}
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#2B3B54] bg-[#142033] px-3 py-1.5 text-xs text-[#CBD5E1]">
-              <label htmlFor="conf-slider" className="font-medium">
-                Threshold:{" "}
-                <span className="font-mono font-semibold text-[#5EEAD4]">
-                  {Math.round(confidenceThreshold * 100)}%
-                </span>
-              </label>
-              <input
-                id="conf-slider"
-                type="range"
-                min="0.25"
-                max="0.75"
-                step="0.05"
-                value={confidenceThreshold}
-                onChange={(e) => setConfidenceThreshold(parseFloat(e.target.value))}
-                className="w-24 accent-[#6366F1]"
+            <button
+              type="button"
+              aria-expanded={showAdvanced}
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-3 py-2 text-xs font-semibold text-[var(--sm-text)] transition-colors hover:border-[var(--sm-accent)]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sm-accent)]" aria-hidden="true" />
+              <span>{t("live.advancedToggle")}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${showAdvanced ? "rotate-180" : ""}`}
+                aria-hidden="true"
               />
-            </div>
+            </button>
           </div>
 
-          <p aria-live="polite" className="text-xs text-[#94A3B8]">
+          {showAdvanced && (
+            <div className="space-y-3 rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                <label htmlFor="conf-slider" className="font-semibold text-[var(--sm-text)]">
+                  {t("live.thresholdLabel")}:{" "}
+                  <span className="font-mono font-bold text-[var(--sm-accent-text)]">
+                    {Math.round(confidenceThreshold * 100)}%
+                  </span>
+                </label>
+                <input
+                  id="conf-slider"
+                  type="range"
+                  min="0.25"
+                  max="0.75"
+                  step="0.05"
+                  value={confidenceThreshold}
+                  onChange={(e) => setConfidenceThreshold(parseFloat(e.target.value))}
+                  className="w-40 accent-[var(--sm-accent)]"
+                />
+              </div>
+
+              <div className="border-t border-[var(--sm-border-subtle)] pt-2.5">
+                <button
+                  type="button"
+                  aria-expanded={showVocab}
+                  onClick={() => setShowVocab((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--sm-indigo-text)] hover:underline"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--sm-accent)]" aria-hidden="true" />
+                  {showVocab ? t("live.vocabToggleHide") : t("live.vocabToggleShow")}
+                </button>
+                {showVocab && (
+                  <div className="mt-2 rounded-lg border border-[var(--sm-border)] bg-[var(--sm-surface)] p-3 text-xs">
+                    <p className="font-bold text-[var(--sm-text)]">
+                      {mode === "word"
+                        ? t("live.vocabWordsTitle", { count: activeWordClasses.length })
+                        : t("live.vocabSentencesTitle", { count: activeSentenceClasses.length })}
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[var(--sm-muted)]">
+                      {mode === "word"
+                        ? activeWordClasses.join(", ") || t("live.vocabConnectHint")
+                        : activeSentenceClasses.join(" • ") || t("live.vocabConnectHint")}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <p aria-live="polite" className="text-xs font-medium text-[var(--sm-muted)]">
             {statusMessage}
           </p>
 
-          {/* Current recognized gesture, confidence & top-3 */}
-          <div className="grid gap-4 rounded-xl border border-[#2B3B54] bg-[#142033] p-4 sm:grid-cols-2">
+          {/* Current Recognized Sign & Confidence Meter */}
+          <div className="grid gap-4 rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-4 sm:grid-cols-2">
             <div>
-              <div className="text-xs font-medium text-[#94A3B8]">
-                {mode === "word" ? "Recognized ISL Word" : "Recognized Sentence"}
+              <div className="text-xs font-semibold text-[var(--sm-muted)]">
+                {mode === "word" ? t("live.currentWordLabel") : t("live.currentSentenceLabel")}
               </div>
-              <div className="mt-1 font-mono text-lg font-bold text-[#F8FAFC]">
+              <div className="mt-1 font-mono text-xl font-bold text-[var(--sm-text)]">
                 {currentWord || "—"}
               </div>
               {topPredictions.length > 0 && (
@@ -849,7 +904,7 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
                   {topPredictions.map((p) => (
                     <span
                       key={p.label}
-                      className="rounded-md border border-[#2E415E] bg-[#1D2A3D] px-2 py-0.5 font-mono text-[11px] text-[#CBD5E1]"
+                      className="rounded-md border border-[var(--sm-border)] bg-[var(--sm-surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--sm-text)]"
                     >
                       {p.label}: {Math.round(p.confidence * 100)}%
                     </span>
@@ -859,40 +914,54 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs font-medium text-[#94A3B8]">
-                <span>Prediction Confidence</span>
-                <span className="font-mono font-semibold text-[#F8FAFC]">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--sm-muted)]">
+                <span>{t("live.confidenceLabel")}</span>
+                <span className="font-mono font-bold text-[var(--sm-text)]">
                   {confidence > 0 ? `${Math.round(confidence * 100)}%` : "0%"}
                 </span>
               </div>
-              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#101827]">
+              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--sm-border)]">
                 <div
                   className={`h-full rounded-full transition-all ${
                     confidence >= 0.5
-                      ? "bg-[#14B8A6]"
+                      ? "bg-[var(--sm-success)]"
                       : confidence >= confidenceThreshold
-                      ? "bg-[#6366F1]"
-                      : "bg-slate-600"
+                      ? "bg-[var(--sm-accent)]"
+                      : "bg-[var(--sm-muted)]"
                   }`}
                   style={{ width: `${Math.min(Math.round(confidence * 100), 100)}%` }}
                 />
               </div>
             </div>
           </div>
+
+          {/* How to sit for better recognition card */}
+          <div className="rounded-xl border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] p-4">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sm-indigo-text)]">
+              <Lightbulb className="h-4 w-4 text-[var(--sm-accent)]" aria-hidden="true" />
+              {t("live.sitTipsTitle")}
+            </h3>
+            <ul className="mt-2 grid gap-1.5 text-xs text-[var(--sm-text)] sm:grid-cols-2">
+              <li className="leading-relaxed">• {t("live.sitTips.lighting")}</li>
+              <li className="leading-relaxed">• {t("live.sitTips.background")}</li>
+              <li className="leading-relaxed">• {t("live.sitTips.hands")}</li>
+              <li className="leading-relaxed">• {t("live.sitTips.distance")}</li>
+            </ul>
+          </div>
         </section>
 
-        {/* Right: Gloss Sequence, Sentence Formation & Voice Output */}
+        {/* Right: Organized Readable Translation Output & Actions */}
         <section
           aria-labelledby="output-panel-heading"
-          className="sb-card flex flex-col justify-between space-y-5 rounded-2xl border border-[#2E415E] bg-[#1D2A3D] p-5 shadow-md lg:col-span-5"
+          className="sm-card flex flex-col justify-between space-y-5 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface)] p-5 shadow-xs lg:col-span-5"
         >
           <div className="space-y-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="output-panel-heading" className="text-sm font-semibold text-[#F8FAFC]">
-                Translation Output
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--sm-border-subtle)] pb-3">
+              <h2 id="output-panel-heading" className="text-base font-bold text-[var(--sm-text)]">
+                {t("live.outputTitle")}
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E415E] bg-[#142033] px-2.5 py-1 text-xs font-medium text-[#CBD5E1]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#14B8A6]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--sm-text)]">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--sm-success)]" aria-hidden="true" />
                 {translationStatus}
               </span>
             </div>
@@ -900,31 +969,29 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
             {mode === "word" && (
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-                    Recognized Word Sequence
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
+                    {t("live.recognizedSequenceTitle")}
                   </span>
-                  <span className="font-mono text-xs text-[#94A3B8]">
-                    {glossSequence.length} words
+                  <span className="font-mono text-xs font-semibold text-[var(--sm-muted)]">
+                    {t("live.wordsCount", { count: glossSequence.length })}
                   </span>
                 </div>
-                <div className="mt-2 min-h-16 rounded-xl border border-[#2B3B54] bg-[#142033] p-3">
+                <div className="mt-2 min-h-16 rounded-xl border border-[var(--sm-border-subtle)] bg-[var(--sm-surface-alt)] p-3">
                   {glossSequence.length === 0 ? (
-                    <p className="text-xs text-[#94A3B8]">
-                      Recognized ISL gloss tokens will appear here in sequence.
-                    </p>
+                    <p className="text-xs text-[var(--sm-muted)]">{t("live.sequenceEmpty")}</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {glossSequence.map((tok, idx) => (
                         <span
                           key={`${tok}-${idx}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#14B8A6]/40 bg-[#1D2A3D] px-2.5 py-1 font-mono text-xs font-semibold text-[#5EEAD4]"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sm-indigo-border)] bg-[var(--sm-indigo-bg)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--sm-indigo-text)]"
                         >
                           {tok}
                           <button
                             type="button"
                             onClick={() => handleRemoveGloss(idx)}
-                            aria-label={`Remove gloss ${tok}`}
-                            className="rounded p-0.5 text-[#94A3B8] hover:bg-rose-500/20 hover:text-rose-300"
+                            aria-label={t("live.removeGlossLabel", { token: tok })}
+                            className="rounded p-0.5 text-[var(--sm-muted)] hover:bg-[var(--sm-danger-bg)] hover:text-[var(--sm-danger-text)]"
                           >
                             <X className="h-3 w-3" aria-hidden="true" />
                           </button>
@@ -940,69 +1007,72 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
               <div
                 role="status"
                 aria-live="polite"
-                className="rounded-xl border border-[#14B8A6]/40 bg-[#14B8A6]/15 px-3.5 py-2.5 text-xs font-medium text-[#CCFBF1]"
+                className="rounded-xl border border-[var(--sm-success-border)] bg-[var(--sm-success-bg)] px-3.5 py-2.5 text-xs font-semibold text-[var(--sm-success-text)]"
               >
                 {boundaryNotice}
               </div>
             )}
 
+            {/* High-Contrast Readable English Caption Panel */}
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-                Final English Sentence
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--sm-muted)]">
+                {t("live.englishSentenceTitle")}
               </span>
               <div
                 aria-live="polite"
-                className="mt-2 min-h-32 rounded-xl border border-[#2E415E] bg-[#142033] p-4"
+                className="mt-2 flex min-h-36 items-center rounded-xl border-2 border-[var(--sm-indigo-border)] bg-[var(--sm-surface-alt)] p-5"
               >
                 {sentence ? (
-                  <p className="text-2xl font-semibold leading-snug text-[#F8FAFC]">{sentence}</p>
+                  <p className="text-2xl font-bold leading-snug tracking-tight text-[var(--sm-text)] sm:text-3xl">
+                    {sentence}
+                  </p>
                 ) : (
-                  <p className="text-sm leading-relaxed text-[#94A3B8]">
+                  <p className="text-sm leading-relaxed text-[var(--sm-muted)]">
                     {mode === "word"
-                      ? "Sign words in order (e.g. I + WATER + WANT) to form an English sentence."
-                      : "Hold both hands in view for 20 frames to recognize a trained ISL sentence."}
+                      ? t("live.englishEmptyWord")
+                      : t("live.englishEmptySentence")}
                   </p>
                 )}
               </div>
             </div>
 
             {mode === "word" && completedSentence && (
-              <div className="rounded-xl border border-[#14B8A6]/35 bg-[#122634] p-3.5">
+              <div className="rounded-xl border border-[var(--sm-success-border)] bg-[var(--sm-success-bg)] p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5EEAD4]">
-                    Previous Completed Sentence (Preserved)
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sm-success-text)]">
+                    {t("live.previousSentenceTitle")}
                   </span>
-                  <span className="font-mono text-[11px] text-[#94A3B8]">
+                  <span className="font-mono text-[11px] text-[var(--sm-muted)]">
                     {completedSentence.glosses.join(" + ")}
                   </span>
                 </div>
-                <p className="mt-1.5 text-sm font-semibold text-[#F8FAFC]">
+                <p className="mt-1.5 text-base font-bold text-[var(--sm-text)]">
                   {completedSentence.text}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="space-y-3 border-t border-[#2E415E] pt-4">
+          <div className="space-y-3 border-t border-[var(--sm-border-subtle)] pt-4">
             <div className="flex flex-wrap gap-2.5">
               {!isSpeaking ? (
                 <button
                   type="button"
                   onClick={handleSpeak}
                   disabled={!effectiveSentenceText}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2.5 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#4F46E5] disabled:cursor-not-allowed disabled:bg-[#2B3B54] disabled:text-[#94A3B8]"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--sm-primary-btn)] px-4 py-2.5 text-sm font-semibold text-[var(--sm-primary-text)] shadow-xs transition-colors hover:bg-[var(--sm-primary-btn-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
-                  Speak
+                  {t("live.speak")}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={handleStopSpeech}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/20 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-500/30"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--sm-warn-border)] bg-[var(--sm-warn-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--sm-warn-text)] transition-colors"
                 >
                   <Square className="h-4 w-4" aria-hidden="true" />
-                  Stop Speech
+                  {t("live.stopSpeech")}
                 </button>
               )}
 
@@ -1010,46 +1080,20 @@ export default function LiveTranslatePage({ backendStatus, onHistoryUpdated, onN
                 type="button"
                 onClick={handleSaveToHistory}
                 disabled={!effectiveSentenceText}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#2E415E] bg-[#142033] px-4 py-2.5 text-sm font-semibold text-[#F8FAFC] transition-colors hover:border-[#14B8A6]/50 hover:bg-[#1D2E46] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-4 py-2.5 text-sm font-semibold text-[var(--sm-text)] transition-colors hover:border-[var(--sm-success)] hover:bg-[var(--sm-success-bg)] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Save className="h-4 w-4 text-[#14B8A6]" aria-hidden="true" />
-                Save
+                <Save className="h-4 w-4 text-[var(--sm-success)]" aria-hidden="true" />
+                {t("live.save")}
               </button>
 
               <button
                 type="button"
                 onClick={handleClearSentence}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#2E415E] bg-[#142033] px-4 py-2.5 text-sm font-semibold text-[#CBD5E1] transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--sm-border)] bg-[var(--sm-surface-alt)] px-4 py-2.5 text-sm font-semibold text-[var(--sm-muted)] transition-colors hover:border-[var(--sm-danger-border)] hover:bg-[var(--sm-danger-bg)] hover:text-[var(--sm-danger-text)]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                Clear Sentence
+                {t("live.clearSentence")}
               </button>
-            </div>
-
-            <div className="pt-1">
-              <button
-                type="button"
-                aria-expanded={showVocab}
-                onClick={() => setShowVocab((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5EEAD4] hover:text-[#99F6E4]"
-              >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {showVocab ? "Hide supported model vocabulary" : "View supported model vocabulary"}
-              </button>
-              {showVocab && (
-                <div className="mt-2 rounded-xl border border-[#2B3B54] bg-[#142033] p-3 text-xs text-[#CBD5E1]">
-                  <p className="font-semibold text-[#F8FAFC]">
-                    {mode === "word"
-                      ? `Supported Words (${activeWordClasses.length}):`
-                      : `Supported Sentences (${activeSentenceClasses.length}):`}
-                  </p>
-                  <p className="mt-1 leading-relaxed text-[#94A3B8]">
-                    {mode === "word"
-                      ? activeWordClasses.join(", ") || "Connect backend to inspect classes."
-                      : activeSentenceClasses.join(" • ") || "Connect backend to inspect classes."}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
         </section>

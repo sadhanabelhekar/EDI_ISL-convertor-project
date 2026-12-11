@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" width="560" height="140" role="img" aria-label="Samwaad logo">
+  <defs>
+    <path id="arch" d="M0 84 V42 C0 24 18 16 28 0 C38 16 56 24 56 42 V84 Z"/>
+    <clipPath id="clipA"><use href="#arch" transform="translate(14 10)"/></clipPath>
+  </defs>
+  <use href="#arch" transform="translate(14 10)" fill="#E8731A"/>
+  <use href="#arch" transform="translate(46 22)" fill="#1B2A6B"/>
+  <g clip-path="url(#clipA)"><use href="#arch" transform="translate(46 22)" fill="#138808"/></g>
+  <circle cx="42" cy="58" r="4" fill="#FFFFFF"/>
+  <text x="132" y="78" font-family="'Tiro Devanagari Hindi','Noto Serif Devanagari',serif" font-size="68" font-weight="700" fill="#1B2A6B">संवाद</text>
+  <text x="136" y="108" font-family="'Poppins','Segoe UI',Arial,sans-serif" font-size="22" font-weight="600" letter-spacing="7" fill="#E8731A">SAMWAAD</text>
+  <text x="136" y="128" font-family="'Poppins','Segoe UI',Arial,sans-serif" font-size="11.5" letter-spacing="1.2" fill="#4B5563">Indian Sign Language to English &amp; Speech</text>
+</svg>
