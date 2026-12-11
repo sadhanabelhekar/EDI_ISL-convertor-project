@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request
 
 
 api_bp = Blueprint("signbridge_api", __name__, url_prefix="/api")
@@ -199,6 +199,29 @@ def speak_stop():
         return jsonify(pipeline.stop_speaking()), 200
     except Exception as exc:
         return _error(f"Failed to stop speech: {exc}", "TTS_STOP_ERROR", 500)
+
+
+@api_bp.post("/speak/audio")
+def speak_audio():
+    pipeline = _get_pipeline()
+    payload: dict[str, Any] = _json_object()
+    text = str(payload.get("text", "")).strip()
+
+    if not text:
+        return _error("Cannot speak an empty sentence.", "EMPTY_TEXT", 400)
+
+    try:
+        wav_bytes = pipeline.tts.synthesize_wav(text)
+        return Response(
+            wav_bytes,
+            status=200,
+            mimetype="audio/wav",
+            headers={"Cache-Control": "no-store"},
+        )
+    except ValueError as exc:
+        return _error(str(exc), "EMPTY_TEXT", 400)
+    except Exception as exc:
+        return _error(f"Text-to-speech audio synthesis failed: {exc}", "TTS_ERROR", 500)
 
 
 @api_bp.get("/history")
