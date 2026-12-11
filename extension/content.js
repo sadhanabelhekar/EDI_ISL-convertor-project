@@ -442,12 +442,16 @@
         <div class="sb-audio-box">
           <div class="sb-row" style="margin-bottom: 5px;">
             <span class="sb-label" style="margin-bottom: 0;">Audio Output</span>
-            <select id="audioOutputSelect" class="sb-select" aria-label="Audio output mode">
-              <option value="laptop_speaker">Laptop Speaker</option>
-            </select>
+            <div style="display: flex; align-items: center; gap: 4px; flex: 1; justify-content: flex-end;">
+              <select id="audioOutputSelect" class="sb-select" aria-label="Audio output device" style="max-width: 195px;">
+                <option value="laptop_speaker">Laptop Speaker (Default)</option>
+                <option value="vb_cable_auto">VB-CABLE (Checking...)</option>
+              </select>
+              <button id="refreshAudioBtn" type="button" class="sb-icon-btn" title="Refresh audio devices" aria-label="Refresh audio devices">↻</button>
+            </div>
           </div>
-          <div class="sb-note">
-            Keep your laptop speakers at a suitable volume and make sure Google Meet is using a microphone that can capture the speaker output.
+          <div id="audioOutputNote" class="sb-note">
+            Playing TTS through your default Laptop Speaker. Keep Meet speakers on your headphones/laptop.
           </div>
         </div>
 
@@ -520,6 +524,8 @@
   const audioStatusVal = shadow.getElementById("audioStatusVal");
   const ttsStatusVal = shadow.getElementById("ttsStatusVal");
   const audioOutputSelect = shadow.getElementById("audioOutputSelect");
+  const refreshAudioBtn = shadow.getElementById("refreshAudioBtn");
+  const audioOutputNote = shadow.getElementById("audioOutputNote");
   const speakBtn = shadow.getElementById("speakBtn");
   const stopSpeechBtn = shadow.getElementById("stopSpeechBtn");
   const copyBtn = shadow.getElementById("copyBtn");
@@ -542,19 +548,26 @@
   let consecutiveErrors = 0;
   const captureCanvas = document.createElement("canvas");
 
-  // Sequential TTS queue state (Laptop Speaker output)
+  // Sequential TTS queue state (Laptop Speaker + VB-CABLE setSinkId routing)
   const speechQueue = [];
   let isSpeaking = false;
   let currentlySpeaking = "";
   let lastSpokenSentence = "";
   let speechEpoch = 0;
   let speechWatchdog = null;
+  const ttsAudio = typeof Audio !== "undefined" ? new Audio() : null;
+  if (ttsAudio) {
+    ttsAudio.preload = "auto";
+  }
+  let detectedAudioOutputs = [];
+  let vbCableDevice = null;
+  let setSinkIdSupported = Boolean(ttsAudio && typeof ttsAudio.setSinkId === "function");
 
   function isExtensionContextValid() {
     return typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
   }
 
-  async function apiCall(path, method = "GET", reqBody = null) {
+  async function apiCall(path, method = "GET", reqBody = null, responseType = "json") {
     if (!isExtensionContextValid()) {
       throw new Error("Extension reloaded or disconnected. Refresh the tab to reconnect.");
     }
@@ -563,6 +576,7 @@
       path,
       method,
       body: reqBody,
+      responseType,
     });
     if (!resp?.ok) {
       throw new Error(resp?.error || "Backend unavailable.");
@@ -610,6 +624,111 @@
     }
   }
 
+  function resolveSelectedAudioTarget() {
+    const selected = audioOutputSelect?.value || "laptop_speaker";
+    if (selected === "laptop_speaker") {
+      return { mode: "laptop_speaker", sinkId: null, label: "Laptop Speaker", available: true };
+    }
+    if (selected === "vb_cable_auto") {
+      if (vbCableDevice && setSinkIdSupported) {
+        return {
+          mode: "vb_cable",
+          sinkId: vbCableDevice.deviceId,
+          label: vbCableDevice.label || "CABLE Input (VB-CABLE)",
+          available: true,
+        };
+      }
+      return {
+        mode: "vb_cable_unavailable",
+        sinkId: null,
+        label: "VB-CABLE Unavailable",
+        available: false,
+      };
+    }
+    if (selected.startsWith("sink:")) {
+      const sinkId = selected.slice(5);
+      const dev = detectedAudioOutputs.find((d) => d.deviceId === sinkId);
+      if (dev && setSinkIdSupported) {
+        return {
+          mode: "custom_sink",
+          sinkId: dev.deviceId,
+          label: dev.label || "Selected Speaker",
+          available: true,
+        };
+      }
+      return { mode: "custom_sink_unavailable", sinkId: null, label: "Device Unavailable", available: false };
+    }
+    return { mode: "laptop_speaker", sinkId: null, label: "Laptop Speaker", available: true };
+  }
+
+  function updateAudioOutputUI() {
+    const target = resolveSelectedAudioTarget();
+    if (audioStatusVal) {
+      audioStatusVal.textContent = target.available ? target.label : "Fallback: Laptop";
+      audioStatusVal.classList.toggle("is-active", target.available && target.mode !== "laptop_speaker");
+      audioStatusVal.classList.toggle("is-error", !target.available);
+    }
+    if (audioOutputNote) {
+      if (target.mode === "vb_cable" || target.mode === "custom_sink") {
+        audioOutputNote.textContent =
+          `Routing TTS audio to ${target.label}. In Google Meet, set Microphone to CABLE Output and keep Speakers on your headphones/laptop.`;
+      } else if (!target.available) {
+        audioOutputNote.textContent = !setSinkIdSupported
+          ? "This browser does not support audio output device routing (setSinkId). Falling back to Laptop Speaker."
+          : "VB-CABLE (CABLE Input) not detected. Allow Meet mic permission or install VB-CABLE, then click ↻. Falling back to Laptop Speaker.";
+      } else {
+        audioOutputNote.textContent =
+          "Playing TTS through your default Laptop Speaker. In Google Meet, keep Speakers on your headphones/laptop.";
+      }
+    }
+  }
+
+  async function refreshAudioOutputDevices() {
+    if (!audioOutputSelect) return;
+    const prevValue = audioOutputSelect.value || "laptop_speaker";
+    detectedAudioOutputs = [];
+    vbCableDevice = null;
+
+    if (navigator.mediaDevices?.enumerateDevices) {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        detectedAudioOutputs = devices.filter((d) => d.kind === "audiooutput" && d.deviceId);
+        vbCableDevice =
+          detectedAudioOutputs.find((d) => /cable input|vb-audio/i.test(d.label || "")) || null;
+      } catch {
+        detectedAudioOutputs = [];
+        vbCableDevice = null;
+      }
+    }
+
+    audioOutputSelect.innerHTML = "";
+
+    const laptopOpt = document.createElement("option");
+    laptopOpt.value = "laptop_speaker";
+    laptopOpt.textContent = "Laptop Speaker (Default)";
+    audioOutputSelect.appendChild(laptopOpt);
+
+    const vbOpt = document.createElement("option");
+    vbOpt.value = "vb_cable_auto";
+    vbOpt.textContent = vbCableDevice
+      ? `VB-CABLE: ${vbCableDevice.label}`
+      : "VB-CABLE (CABLE Input not detected)";
+    audioOutputSelect.appendChild(vbOpt);
+
+    for (const dev of detectedAudioOutputs) {
+      if (!dev.label || dev.deviceId === "default" || dev.deviceId === "communications") continue;
+      if (vbCableDevice && dev.deviceId === vbCableDevice.deviceId) continue;
+      const opt = document.createElement("option");
+      opt.value = `sink:${dev.deviceId}`;
+      opt.textContent = dev.label;
+      audioOutputSelect.appendChild(opt);
+    }
+
+    const hasPrev = Array.from(audioOutputSelect.options).some((o) => o.value === prevValue);
+    audioOutputSelect.value = hasPrev ? prevValue : "laptop_speaker";
+    updateAudioOutputUI();
+  }
+
   function updatePanelIndicators({ cam, trans, tts } = {}) {
     if (cam !== undefined && camStatusVal) {
       camStatusVal.textContent = cam;
@@ -626,10 +745,7 @@
       ttsStatusVal.classList.toggle("is-speaking", tts.startsWith("Speaking") || tts.startsWith("Queued"));
       ttsStatusVal.classList.toggle("is-error", tts.startsWith("Error"));
     }
-    if (audioStatusVal && audioOutputSelect) {
-      audioStatusVal.textContent =
-        audioOutputSelect.value === "laptop_speaker" ? "Laptop Speaker" : "Laptop Speaker";
-    }
+    updateAudioOutputUI();
   }
 
   function normalizeSpeechText(text) {
@@ -645,6 +761,17 @@
     }
     isSpeaking = false;
     currentlySpeaking = "";
+    if (ttsAudio) {
+      try {
+        ttsAudio.onended = null;
+        ttsAudio.onerror = null;
+        ttsAudio.pause();
+        ttsAudio.removeAttribute("src");
+        ttsAudio.load();
+      } catch {
+        // ignore audio reset failures
+      }
+    }
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -653,6 +780,39 @@
       }
     }
     updatePanelIndicators({ tts: statusLabel });
+  }
+
+  async function speakViaBrowserOrBackendFallback(nextText, myEpoch, finishUtterance) {
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+      try {
+        const utterance = new SpeechSynthesisUtterance(nextText);
+        utterance.onend = () => finishUtterance(false);
+        utterance.onerror = (event) => {
+          const errCode = event?.error || "";
+          if (errCode === "canceled" || errCode === "interrupted") {
+            return;
+          }
+          setStatus("Browser speech error; continuing queue.", true);
+          finishUtterance(true);
+        };
+        const maxWaitMs = Math.max(4500, nextText.length * 140);
+        speechWatchdog = setTimeout(() => finishUtterance(false), maxWaitMs);
+        window.speechSynthesis.speak(utterance);
+        return;
+      } catch {
+        // Fall through to backend TTS if browser speech throws
+      }
+    }
+
+    try {
+      await apiCall("/speak", "POST", { text: nextText });
+      if (myEpoch !== speechEpoch) return;
+      finishUtterance(false);
+    } catch {
+      if (myEpoch !== speechEpoch) return;
+      setStatus("Speech output failed.", true);
+      finishUtterance(true);
+    }
   }
 
   async function processSpeechQueue() {
@@ -695,34 +855,41 @@
       }
     };
 
-    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+    const audioTarget = resolveSelectedAudioTarget();
+    if (audioTarget.available && audioTarget.sinkId && ttsAudio && setSinkIdSupported) {
       try {
-        const utterance = new SpeechSynthesisUtterance(nextText);
-        utterance.onend = () => finishUtterance(false);
-        utterance.onerror = (event) => {
-          const errCode = event?.error || "";
-          if (errCode === "canceled" || errCode === "interrupted") {
-            return;
-          }
-          setStatus("Browser speech error; continuing queue.", true);
+        const audioRes = await apiCall("/speak/audio", "POST", { text: nextText }, "dataUrl");
+        if (myEpoch !== speechEpoch) return;
+        if (!audioRes?.dataUrl) {
+          throw new Error("No audio data returned by backend.");
+        }
+        await ttsAudio.setSinkId(audioTarget.sinkId);
+        if (myEpoch !== speechEpoch) return;
+
+        ttsAudio.onended = () => finishUtterance(false);
+        ttsAudio.onerror = () => {
+          setStatus(`Audio playback error on ${audioTarget.label}; continuing queue.`, true);
           finishUtterance(true);
         };
-        const maxWaitMs = Math.max(4500, nextText.length * 140);
+        ttsAudio.src = audioRes.dataUrl;
+        const maxWaitMs = Math.max(5000, nextText.length * 150);
         speechWatchdog = setTimeout(() => finishUtterance(false), maxWaitMs);
-        window.speechSynthesis.speak(utterance);
+        await ttsAudio.play();
         return;
-      } catch {
-        // Fall through to backend TTS if browser speech throws
+      } catch (err) {
+        if (myEpoch !== speechEpoch) return;
+        setStatus(`VB-CABLE routing failed (${err.message}); using Laptop Speaker fallback.`, true);
+        if (audioStatusVal) {
+          audioStatusVal.textContent = "Fallback: Laptop";
+          audioStatusVal.classList.remove("is-active");
+          audioStatusVal.classList.add("is-error");
+        }
       }
+    } else if (!audioTarget.available) {
+      setStatus("VB-CABLE not available; using Laptop Speaker fallback.", true);
     }
 
-    try {
-      await apiCall("/speak", "POST", { text: nextText });
-      finishUtterance(false);
-    } catch {
-      setStatus("Speech output failed.", true);
-      finishUtterance(true);
-    }
+    await speakViaBrowserOrBackendFallback(nextText, myEpoch, finishUtterance);
   }
 
   function enqueueSpeech(rawText, { force = false } = {}) {
@@ -985,6 +1152,8 @@
       video.srcObject = stream;
       await video.play();
       if (myEpoch !== sessionEpoch) return;
+      await refreshAudioOutputDevices();
+      if (myEpoch !== sessionEpoch) return;
 
       enabled = true;
       starting = false;
@@ -1044,6 +1213,45 @@
       activeModelPill.classList.remove("is-fallback");
     }
   });
+
+  audioOutputSelect?.addEventListener("change", async () => {
+    updateAudioOutputUI();
+    try {
+      if (chrome?.storage?.local) {
+        await chrome.storage.local.set({ audioOutputPref: audioOutputSelect.value });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  });
+
+  refreshAudioBtn?.addEventListener("click", () => {
+    refreshAudioOutputDevices();
+  });
+
+  if (navigator.mediaDevices?.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", () => {
+      refreshAudioOutputDevices();
+    });
+  }
+
+  (async () => {
+    await refreshAudioOutputDevices();
+    try {
+      if (chrome?.storage?.local) {
+        const stored = await chrome.storage.local.get({ audioOutputPref: "laptop_speaker" });
+        if (stored?.audioOutputPref && audioOutputSelect) {
+          const exists = Array.from(audioOutputSelect.options).some((o) => o.value === stored.audioOutputPref);
+          if (exists) {
+            audioOutputSelect.value = stored.audioOutputPref;
+            updateAudioOutputUI();
+          }
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  })();
 
   clearBtn.addEventListener("click", async () => {
     currentSentence = "";

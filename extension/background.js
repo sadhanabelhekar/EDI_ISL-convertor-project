@@ -10,9 +10,19 @@ async function getApiBase() {
   return (apiBase || DEFAULT_API_BASE).replace(/\/+$/, "");
 }
 
-async function callBackend(path, method = "GET", body = null, timeoutMs = 6000) {
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function callBackend(path, method = "GET", body = null, timeoutMs = 6000, responseType = "json") {
   const base = await getApiBase();
-  const effectiveTimeout = path === "/predict" ? 10000 : timeoutMs;
+  const effectiveTimeout = path === "/predict" || path === "/speak/audio" ? 10000 : timeoutMs;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), effectiveTimeout);
 
@@ -28,6 +38,13 @@ async function callBackend(path, method = "GET", body = null, timeoutMs = 6000) 
   try {
     const response = await fetch(`${base}${path}`, options);
     const contentType = response.headers.get("content-type") || "";
+
+    if (responseType === "dataUrl" && response.ok) {
+      const buf = await response.arrayBuffer();
+      const mime = (contentType.split(";")[0] || "audio/wav").trim() || "audio/wav";
+      return { dataUrl: `data:${mime};base64,${arrayBufferToBase64(buf)}`, mimeType: mime };
+    }
+
     const data = contentType.includes("application/json")
       ? await response.json()
       : { success: false, error: `Unexpected server response (HTTP ${response.status})` };
@@ -76,7 +93,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           message.path,
           message.method || "GET",
           message.body ?? null,
-          message.timeoutMs || 6000
+          message.timeoutMs || 6000,
+          message.responseType || "json"
         );
         sendResponse({ ok: true, data: result });
         return;
