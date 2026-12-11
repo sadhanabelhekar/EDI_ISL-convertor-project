@@ -1,0 +1,296 @@
+{
+  "ANGRY": {
+    "image": "/isl-references/images/ANGRY.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/ANGRY/ANGRY (5).jpg",
+    "video": "/isl-references/videos/ANGRY.mp4",
+    "videoSource": "ISLRTC Drive (Angry_Enraged_Furious.mp4)"
+  },
+  "COLLEGE_SCHOOL": {
+    "image": "/isl-references/images/COLLEGE_SCHOOL.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/COLLEGE_SCHOOL/COLLEGE OR SCHOOL (4).jpg",
+    "video": "/isl-references/videos/COLLEGE_SCHOOL.mp4",
+    "videoSource": "ISLRTC Drive (College.mp4)"
+  },
+  "CRYING": {
+    "image": "/isl-references/images/CRYING.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/CRYING/CRYING (3).jpg",
+    "video": "/isl-references/videos/CRYING.mp4",
+    "videoSource": "ISLRTC Drive (Cry_Weep.mp4)"
+  },
+  "DO": {
+    "image": "/isl-references/images/DO.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/DO/DOING (1).jpg",
+    "video": "/isl-references/videos/DO.mp4",
+    "videoSource": "ISLRTC Drive (Do.mp4)"
+  },
+  "FOOD": {
+    "image": "/isl-references/images/FOOD.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/FOOD/FOOD (8).jpg"
+  },
+  "GO": {
+    "image": "/isl-references/images/GO.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/GO/GO (5).jpg",
+    "video": "/isl-references/videos/GO.mp4",
+    "videoSource": "ISLRTC Drive (Go.mp4)"
+  },
+  "HELP": {
+    "image": "/isl-references/images/HELP.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/HELP/HELP (8).jpg",
+    "video": "/isl-references/videos/HELP.mp4",
+    "videoSource": "ISLRTC Drive (Help.mp4)"
+  },
+  "HOW": {
+    "image": "/isl-references/images/HOW.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/HOW/HOW (4).jpg",
+    "video": "/isl-references/videos/HOW.mp4",
+    "videoSource": "ISLRTC Drive (How_(Explanation).mp4)"
+  },
+  "HURT": {
+    "image": "/isl-references/images/HURT.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/HURT/HURT (3).jpg",
+    "video": "/isl-references/videos/HURT.mp4",
+    "videoSource": "ISLRTC Drive (Hurt.mp4)"
+  },
+  "I_ME_MINE_MY": {
+    "image": "/isl-references/images/I_ME_MINE_MY.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/I_ME_MINE_MY/I (53).jpg",
+    "video": "/isl-references/videos/I_ME_MINE_MY.mp4",
+    "videoSource": "ISLRTC Drive (I_Me.mp4)"
+  },
+  "NICE": {
+    "image": "/isl-references/images/NICE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/NICE/NICE (7).jpg",
+    "video": "/isl-references/videos/NICE.mp4",
+    "videoSource": "ISLRTC Drive (Nice.mp4)"
+  },
+  "NOT": {
+    "image": "/isl-references/images/NOT.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/NOT/NOT (3).jpg",
+    "video": "/isl-references/videos/NOT.mp4",
+    "videoSource": "ISLRTC Drive (No_Not.mp4)"
+  },
+  "OLD_AGE": {
+    "image": "/isl-references/images/OLD_AGE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/OLD_AGE/OLD (1).jpg",
+    "video": "/isl-references/videos/OLD_AGE.mp4",
+    "videoSource": "ISLRTC Drive (Old_Aged_Elderly_(Person).mp4)"
+  },
+  "REALLY": {
+    "image": "/isl-references/images/REALLY.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/REALLY/REALLY 2 (2).jpg"
+  },
+  "ROOM": {
+    "image": "/isl-references/images/ROOM.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/ROOM/ROOM (3).jpg",
+    "video": "/isl-references/videos/ROOM.mp4",
+    "videoSource": "ISLRTC Drive (Room.mp4)"
+  },
+  "SOME ONE": {
+    "image": "/isl-references/images/SOME_ONE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/SOME ONE/SOMEONE (5).jpg"
+  },
+  "TAKE CARE": {
+    "image": "/isl-references/images/TAKE_CARE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/TAKE CARE/TAKE CARE (5).jpg",
+    "video": "/isl-references/videos/TAKE_CARE.mp4",
+    "videoSource": "data/multimodal_recordings/words/TAKE_CARE.mp4"
+  },
+  "TELL": {
+    "image": "/isl-references/images/TELL.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/TELL/TELL (2).jpg"
+  },
+  "THANK": {
+    "image": "/isl-references/images/THANK.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/THANK/THANK-2.jpg",
+    "video": "/isl-references/videos/THANK.mp4",
+    "videoSource": "ISLRTC Drive (Thank_You.mp4)"
+  },
+  "THAT": {
+    "image": "/isl-references/images/THAT.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/THAT/THAT (4).jpg",
+    "video": "/isl-references/videos/THAT.mp4",
+    "videoSource": "ISLRTC Drive (That.mp4)"
+  },
+  "WATER": {
+    "image": "/isl-references/images/WATER.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/WATER/WATER (19).jpg"
+  },
+  "WHAT": {
+    "image": "/isl-references/images/WHAT.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/WHAT/WHAT (9).jpg",
+    "video": "/isl-references/videos/WHAT.mp4",
+    "videoSource": "ISLRTC Drive (What.mp4)"
+  },
+  "YOU": {
+    "image": "/isl-references/images/YOU.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/YOU/YOU-1 (9).jpg",
+    "video": "/isl-references/videos/YOU.mp4",
+    "videoSource": "ISLRTC Drive (You.mp4)"
+  },
+  "GOOD": {
+    "image": "/isl-references/images/GOOD.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/GOOD/GOOD (4).jpg",
+    "video": "/isl-references/videos/GOOD.mp4",
+    "videoSource": "ISLRTC Drive (Good.mp4)"
+  },
+  "STOP": {
+    "image": "/isl-references/images/STOP.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/STOP/STOP (4).jpg",
+    "video": "/isl-references/videos/STOP.mp4",
+    "videoSource": "ISLRTC Drive (Stop.mp4)"
+  },
+  "PLEASE": {
+    "image": "/isl-references/images/PLEASE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/PLEASE/PLEASE.jpg",
+    "video": "/isl-references/videos/PLEASE.mp4",
+    "videoSource": "ISLRTC Drive (Please.mp4)"
+  },
+  "REPEAT": {
+    "image": "/isl-references/images/REPEAT.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/REPEAT/REPEAT-5.jpg",
+    "video": "/isl-references/videos/REPEAT.mp4",
+    "videoSource": "ISLRTC Drive (Again_Repeat.mp4)"
+  },
+  "SLOWER": {
+    "image": "/isl-references/images/SLOWER.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/SLOWER/SLOWER-4.jpg",
+    "video": "/isl-references/videos/SLOWER.mp4",
+    "videoSource": "ISLRTC Drive (Slow.mp4)"
+  },
+  "HEAR": {
+    "image": "/isl-references/images/HEAR.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/HEAR/HEAR (4).jpg",
+    "video": "/isl-references/videos/HEAR.mp4",
+    "videoSource": "data/multimodal_recordings/words/HEAR.mp4"
+  },
+  "AGREE": {
+    "image": "/isl-references/images/AGREE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/AGREE/AGREE (4).jpg",
+    "video": "/isl-references/videos/AGREE.mp4",
+    "videoSource": "ISLRTC Drive (Agree_Concur_Consent.mp4)"
+  },
+  "UNDERSTAND": {
+    "image": "/isl-references/images/UNDERSTAND.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/UNDERSTAND/UNDERSTAND (3).jpg",
+    "video": "/isl-references/videos/UNDERSTAND.mp4",
+    "videoSource": "ISLRTC Drive (Understand_Comprehend.mp4)"
+  },
+  "SORRY": {
+    "image": "/isl-references/images/SORRY.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/SORRY/SORRY (4).jpg",
+    "video": "/isl-references/videos/SORRY.mp4",
+    "videoSource": "ISLRTC Drive (Sorry.mp4)"
+  },
+  "WELCOME": {
+    "image": "/isl-references/images/WELCOME.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/WELCOME/WELCOME (3).jpg",
+    "video": "/isl-references/videos/WELCOME.mp4",
+    "videoSource": "ISLRTC Drive (Welcome_(Reply_to_Thanks).mp4)"
+  },
+  "TODAY": {
+    "image": "/isl-references/images/TODAY.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/TODAY/TODAY (4).jpg",
+    "video": "/isl-references/videos/TODAY.mp4",
+    "videoSource": "ISLRTC Drive (Today.mp4)"
+  },
+  "WHO": {
+    "image": "/isl-references/images/WHO.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/WHO/WHO-4.jpg",
+    "video": "/isl-references/videos/WHO.mp4",
+    "videoSource": "ISLRTC Drive (Who_Whom.mp4)"
+  },
+  "WHERE": {
+    "image": "/isl-references/images/WHERE.jpg",
+    "imageSource": "ISL_CSLRT_Corpus/Frames_Word_Level/WHERE/WHERE-4.jpg",
+    "video": "/isl-references/videos/WHERE.mp4",
+    "videoSource": "ISLRTC Drive (Where.mp4)"
+  },
+  "HELLO": {
+    "video": "/isl-references/videos/HELLO.mp4",
+    "videoSource": "ISLRTC Drive (Hello.mp4)"
+  },
+  "MORNING": {
+    "video": "/isl-references/videos/MORNING.mp4",
+    "videoSource": "ISLRTC Drive (Morning.mp4)"
+  },
+  "MEETING": {
+    "video": "/isl-references/videos/MEETING.mp4",
+    "videoSource": "ISLRTC Drive (Meeting.mp4)"
+  },
+  "START": {
+    "video": "/isl-references/videos/START.mp4",
+    "videoSource": "ISLRTC Drive (Start_Begin.mp4)"
+  },
+  "JOIN": {
+    "video": "/isl-references/videos/JOIN.mp4",
+    "videoSource": "ISLRTC Drive (Join.mp4)"
+  },
+  "WAIT": {
+    "video": "/isl-references/videos/WAIT.mp4",
+    "videoSource": "ISLRTC Drive (Wait.mp4)"
+  },
+  "SCREEN": {
+    "video": "/isl-references/videos/SCREEN.mp4",
+    "videoSource": "ISLRTC Drive (Screen.mp4)"
+  },
+  "SHARE": {
+    "video": "/isl-references/videos/SHARE.mp4",
+    "videoSource": "ISLRTC Drive (Share.mp4)"
+  },
+  "SLIDE": {
+    "video": "/isl-references/videos/SLIDE.mp4",
+    "videoSource": "ISLRTC Drive (Slide.mp4)"
+  },
+  "QUESTION": {
+    "video": "/isl-references/videos/QUESTION.mp4",
+    "videoSource": "ISLRTC Drive (Question.mp4)"
+  },
+  "ANSWER": {
+    "video": "/isl-references/videos/ANSWER.mp4",
+    "videoSource": "ISLRTC Drive (Answer.mp4)"
+  },
+  "DISAGREE": {
+    "video": "/isl-references/videos/DISAGREE.mp4",
+    "videoSource": "ISLRTC Drive (Disagree_Dissent.mp4)"
+  },
+  "TEAM": {
+    "video": "/isl-references/videos/TEAM.mp4",
+    "videoSource": "ISLRTC Drive (Team.mp4)"
+  },
+  "DEADLINE": {
+    "video": "/isl-references/videos/DEADLINE.mp4",
+    "videoSource": "ISLRTC Drive (Deadline.mp4)"
+  },
+  "REPORT": {
+    "video": "/isl-references/videos/REPORT.mp4",
+    "videoSource": "ISLRTC Drive (Report.mp4)"
+  },
+  "UPDATE": {
+    "video": "/isl-references/videos/UPDATE.mp4",
+    "videoSource": "ISLRTC Drive (Update_(News_Information).mp4)"
+  },
+  "WORK": {
+    "video": "/isl-references/videos/WORK.mp4",
+    "videoSource": "ISLRTC Drive (Work.mp4)"
+  },
+  "YES": {
+    "video": "/isl-references/videos/YES.mp4",
+    "videoSource": "ISLRTC Drive (Yes.mp4)"
+  },
+  "NO": {
+    "video": "/isl-references/videos/NO.mp4",
+    "videoSource": "ISLRTC Drive (No.mp4)"
+  },
+  "TOMORROW": {
+    "video": "/isl-references/videos/TOMORROW.mp4",
+    "videoSource": "ISLRTC Drive (Tomorrow.mp4)"
+  },
+  "WHEN": {
+    "video": "/isl-references/videos/WHEN.mp4",
+    "videoSource": "ISLRTC Drive (When_(For_Days).mp4)"
+  },
+  "WHY": {
+    "video": "/isl-references/videos/WHY.mp4",
+    "videoSource": "ISLRTC Drive (Why_(Sign_1).mp4)"
+  }
+}
